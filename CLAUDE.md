@@ -134,9 +134,12 @@ Ver `.env.example` para la lista completa. Variables clave:
 
 ## Rate limiting (src/proxy.ts)
 
-- Auth paths (`/auth/*`, `/login`): 10 req/min
-- Rutas generales: 200 req/min
-- Implementado con Upstash Redis.
+- Auth paths (`/auth/*`, `/login`): 10 req/min por IP (sliding window)
+- Rutas generales: 200 req/min por IP (sliding window)
+- Implementado con Upstash Redis (`@upstash/ratelimit` + `@upstash/redis`).
+- Inicialización lazy: si `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` no están definidas, el rate limiting se omite silenciosamente (útil en dev sin Redis).
+- Responde `429 Too Many Requests` con header `Retry-After` al exceder el límite.
+- IP extraída de `x-forwarded-for` (primer valor); cae a `"anon"` si el header no existe.
 
 ## Seguridad (CSP)
 
@@ -177,3 +180,13 @@ Configurado en `next.config.ts` con `withSentryConfig`. Incluye dominios Supabas
 - Paginación en listas (sales, quotes, rentals, movements) — actualmente sin límite.
 - Deploy: GitHub privado → Vercel → dominio custom + CI/CD con GitHub Actions.
 - Sentry DSN pendiente de configurar en `.env.local`.
+
+## Estado de producción
+
+| Feature | Estado |
+|---------|--------|
+| Autenticación Supabase | ✅ Activo |
+| RLS + RPCs SECURITY DEFINER | ✅ Activo |
+| Sentry observability | ✅ Configurado (DSN pendiente en .env.local) |
+| Rate limiting Upstash | ✅ Activo (`concise-ray-152709.upstash.io`) |
+| Deploy Vercel | ⏳ Pendiente |
