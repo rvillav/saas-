@@ -192,7 +192,7 @@ Configurado en `next.config.ts` con `withSentryConfig`. Incluye dominios Supabas
 |---------|--------|
 | Autenticación Supabase | ✅ Activo |
 | RLS + RPCs SECURITY DEFINER | ✅ Activo |
-| Hardening de rol/org en RPC (migración `20260705000000`) | ⏳ Migración creada — aplicar en próximo deploy |
+| Hardening de rol/org en RPC (migración `20260705000000`) | ✅ Aplicada en remoto (`supabase db push`) |
 | Sentry observability | ✅ Configurado (DSN pendiente en .env.local) |
 | Rate limiting Upstash | ✅ Activo (`concise-ray-152709.upstash.io`) |
 | Deploy Vercel | ⏳ Pendiente |
