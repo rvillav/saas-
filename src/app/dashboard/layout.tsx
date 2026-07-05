@@ -330,7 +330,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
       {/* Main content */}
       <main className="flex-1 flex flex-col min-h-screen relative z-10">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 flex items-center gap-4 px-6 py-4 bg-background/30 backdrop-blur-md border-b border-border">
+        <header className="sticky top-0 z-30 flex items-center gap-4 px-4 sm:px-6 py-4 bg-background/30 backdrop-blur-md border-b border-border">
           <button
             onClick={() => setSidebarOpen(true)}
             className="lg:hidden text-slate-400 hover:text-white transition-colors"
@@ -341,7 +341,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page content */}
-        <div className="flex-1 p-6">{children}</div>
+        <div className="flex-1 p-4 sm:p-6">{children}</div>
       </main>
     </div>
   );
