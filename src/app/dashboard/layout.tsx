@@ -256,7 +256,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-sidebar backdrop-blur-xl border-r border-border flex flex-col transition-transform duration-300 shadow-xl shadow-black/20",
+          "fixed lg:sticky top-0 left-0 z-50 h-dvh w-64 bg-sidebar backdrop-blur-xl border-r border-border flex flex-col transition-transform duration-300 shadow-xl shadow-black/20",
           sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         )}
       >
@@ -314,7 +314,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* Logout */}
-        <div className="px-3 py-4 border-t border-white/5">
+        <div className="px-3 pt-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] border-t border-white/5">
           <form action={signout}>
             <button
               type="submit"
