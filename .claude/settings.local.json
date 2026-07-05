@@ -3,7 +3,11 @@
     "allow": [
       "Bash(grep -E '\\\\.\\(json|toml|yml|yaml|mjs\\)$|Dockerfile')",
       "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\Rvillarroelv\\\\Desktop\\\\proyectos\\\\saas\" -Force)",
-      "Bash(Select-Object Name)"
+      "Bash(Select-Object Name)",
+      "Bash(npx tsc *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git push *)"
     ]
   }
 }

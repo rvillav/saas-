@@ -87,6 +87,8 @@ const STATUS_CFG: Record<string, { label: string; color: string; icon: typeof Ch
 const CLP = (n: number) =>
   Number(n).toLocaleString("es-CL", { style: "currency", currency: "CLP" });
 
+const PAGE_SIZE = 25;
+
 export default function SalesPage() {
   const [supabase] = useState(() => createClient());
   const { profile } = useUserRole();
@@ -101,6 +103,7 @@ export default function SalesPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stockErrors, setStockErrors] = useState<Record<number, string>>({});
+  const [page, setPage] = useState(0);
 
   const fetchSales = useCallback(async () => {
     setLoading(true);
@@ -131,6 +134,8 @@ export default function SalesPage() {
     s.client_name.toLowerCase().includes(search.toLowerCase()) ||
     String(s.sale_number).includes(search)
   );
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+  const paginated = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   // ── Stats ─────────────────────────────────────────────────────────────────
   const todayStr = new Date().toDateString();
@@ -296,7 +301,7 @@ export default function SalesPage() {
           type="text"
           placeholder="Buscar por cliente o N° de venta..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setPage(0); }}
           className="pl-9"
         />
       </div>
@@ -331,7 +336,7 @@ export default function SalesPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map((sale) => {
+                paginated.map((sale) => {
                   const cfg = STATUS_CFG[sale.status] ?? STATUS_CFG.COMPLETED;
                   const StatusIcon = cfg.icon;
                   const pm = PAYMENT_METHODS[sale.payment_method];
@@ -398,6 +403,22 @@ export default function SalesPage() {
           </Table>
         </div>
       </Card>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, filtered.length)} de {filtered.length}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setPage((p) => p - 1)} disabled={page === 0}>
+              Anterior
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages - 1}>
+              Siguiente
+            </Button>
+          </div>
+        </div>
+      )}
 
       <Dialog open={showModal} onOpenChange={setShowModal}>
         <DialogContent className="sm:max-w-[700px] max-h-[92vh] overflow-y-auto">

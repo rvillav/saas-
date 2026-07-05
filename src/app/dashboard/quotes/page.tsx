@@ -62,6 +62,8 @@ type QuoteItem = {
   unit_price: number;
 };
 
+const PAGE_SIZE = 25;
+
 const STATUS_CFG: Record<string, { label: string; color: string }> = {
   DRAFT: { label: "Borrador", color: "bg-slate-500/10 text-slate-500" },
   SENT: { label: "Enviada", color: "bg-blue-500/10 text-blue-500" },
@@ -87,6 +89,7 @@ export default function QuotesPage() {
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [orgName, setOrgName] = useState("MedStock");
+  const [page, setPage] = useState(0);
 
   const fetchQuotes = useCallback(async () => {
     setLoading(true);
@@ -378,6 +381,9 @@ export default function QuotesPage() {
     setSendingId(null);
   }
 
+  const totalPages = Math.ceil(quotes.length / PAGE_SIZE);
+  const paginated = quotes.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -430,7 +436,7 @@ export default function QuotesPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                quotes.map((quote) => {
+                paginated.map((quote) => {
                   const cfg = STATUS_CFG[quote.status] ?? STATUS_CFG.DRAFT;
                   const isSending = sendingId === quote.id;
                   return (
@@ -517,6 +523,22 @@ export default function QuotesPage() {
           </Table>
         </div>
       </Card>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, quotes.length)} de {quotes.length}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setPage((p) => p - 1)} disabled={page === 0}>
+              Anterior
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages - 1}>
+              Siguiente
+            </Button>
+          </div>
+        </div>
+      )}
 
       <Dialog open={showModal} onOpenChange={setShowModal}>
         <DialogContent className="sm:max-w-[700px] max-h-[92vh] overflow-y-auto">

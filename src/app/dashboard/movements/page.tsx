@@ -44,6 +44,8 @@ type Product = {
   current_stock: number;
 };
 
+const PAGE_SIZE = 25;
+
 export default function MovementsPage() {
   const [supabase] = useState(() => createClient());
   const { profile } = useUserRole();
@@ -54,6 +56,7 @@ export default function MovementsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
 
   // Form State
   const [productId, setProductId] = useState<string>("");
@@ -132,6 +135,9 @@ export default function MovementsPage() {
     setSaving(false);
   }
 
+  const totalPages = Math.ceil(movements.length / PAGE_SIZE);
+  const paginated = movements.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -170,7 +176,7 @@ export default function MovementsPage() {
               <p className="text-muted-foreground text-sm">No hay movimientos registrados.</p>
             </div>
           ) : (
-            movements.map((mov) => (
+            paginated.map((mov) => (
               <div
                 key={mov.id}
                 className="flex items-center gap-4 px-6 py-4 hover:bg-muted/30 transition-colors"
@@ -220,6 +226,22 @@ export default function MovementsPage() {
           )}
         </div>
       </Card>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, movements.length)} de {movements.length}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setPage((p) => p - 1)} disabled={page === 0}>
+              Anterior
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages - 1}>
+              Siguiente
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Modal */}
       <Dialog open={showModal} onOpenChange={setShowModal}>

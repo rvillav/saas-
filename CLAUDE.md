@@ -109,6 +109,11 @@ Al cambiar el orden en el sidebar, modificar únicamente el array `navEntries` e
   - `create_sale()`, `delete_sale()`, `create_rental()`, `return_rental()`, `delete_rental()`
   - `create_loan()`, `return_loan()`
   - `create_purchase_invoice()`, `cancel_purchase_invoice()`
+- **Defensa en profundidad de los RPC (migración `20260705000000_rpc_role_and_org_hardening`)**: como los RPC son `SECURITY DEFINER` (bypass de RLS) y son invocables directamente vía `/rest/v1/rpc/<fn>` con el JWT del usuario, el gate de rol **NO** puede vivir solo en el Server Action. Por eso cada RPC valida internamente, además del org ownership:
+  - **Rol** con `get_user_role()`, replicando la matriz de los Server Actions: USER+ para `create_sale`, `delete_sale`, `create_rental`, `return_rental`, `create_loan`, `return_loan`, `create_purchase_invoice`; ADMIN+ para `delete_rental` y `cancel_purchase_invoice`. Lanza `UNAUTHORIZED` si no cumple.
+  - **`EXECUTE` restringido**: `REVOKE ... FROM PUBLIC, anon` + `GRANT ... TO authenticated` (no basta el grant por defecto a PUBLIC).
+  - **Filtro `organization_id = p_org_id`** en los `SELECT`/`UPDATE` sobre `products` de `create_sale`, `create_rental` y `create_loan` — antes descontaban stock por `id` sin filtrar org (IDOR cross-tenant); ahora alineados con `create_purchase_invoice`.
+  - Al agregar o modificar un RPC mutante, mantener siempre: validación de org + validación de rol interna + `REVOKE`/`GRANT` explícito.
 - `products` tiene columna `updated_at` (agregada en migración `20260622164329`). Los RPCs de compras y arriendos la actualizan al modificar stock.
 - Migraciones en `supabase/migrations/`. Nunca modificar SQL directamente en prod sin migración.
 
@@ -177,7 +182,7 @@ Configurado en `next.config.ts` con `withSentryConfig`. Incluye dominios Supabas
 
 ## Módulos pendientes / en desarrollo
 
-- Paginación en listas (sales, quotes, rentals, movements) — actualmente sin límite.
+- Paginación en listas (sales, quotes, rentals, movements) — client-side, `PAGE_SIZE = 25`, sobre datos ya cargados (aún sin límite en la query).
 - Deploy: GitHub privado → Vercel → dominio custom + CI/CD con GitHub Actions.
 - Sentry DSN pendiente de configurar en `.env.local`.
 
@@ -187,6 +192,7 @@ Configurado en `next.config.ts` con `withSentryConfig`. Incluye dominios Supabas
 |---------|--------|
 | Autenticación Supabase | ✅ Activo |
 | RLS + RPCs SECURITY DEFINER | ✅ Activo |
+| Hardening de rol/org en RPC (migración `20260705000000`) | ⏳ Migración creada — aplicar en próximo deploy |
 | Sentry observability | ✅ Configurado (DSN pendiente en .env.local) |
 | Rate limiting Upstash | ✅ Activo (`concise-ray-152709.upstash.io`) |
 | Deploy Vercel | ⏳ Pendiente |

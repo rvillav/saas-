@@ -58,6 +58,8 @@ type Product = {
   current_stock: number;
 };
 
+const PAGE_SIZE = 25;
+
 const statusConfig: Record<
   string,
   { label: string; color: string; icon: typeof Clock }
@@ -100,6 +102,7 @@ export default function RentalsPage() {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [orgName, setOrgName] = useState("MedStock");
+  const [page, setPage] = useState(0);
 
   const fetchRentals = useCallback(async () => {
     setLoading(true);
@@ -221,6 +224,8 @@ export default function RentalsPage() {
 
   const activeCount = rentals.filter((r) => r.status === "ACTIVE").length;
   const overdueCount = rentals.filter((r) => r.status === "OVERDUE").length;
+  const totalPages = Math.ceil(rentals.length / PAGE_SIZE);
+  const paginated = rentals.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   return (
     <div className="space-y-6">
@@ -272,7 +277,7 @@ export default function RentalsPage() {
             key={tab.key}
             variant={filter === tab.key ? "default" : "secondary"}
             size="sm"
-            onClick={() => setFilter(tab.key)}
+            onClick={() => { setFilter(tab.key); setPage(0); }}
             className="rounded-full"
           >
             {tab.label}
@@ -317,7 +322,7 @@ export default function RentalsPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                rentals.map((rental) => {
+                paginated.map((rental) => {
                   const weeks = weeksBetween(rental.start_date, rental.actual_return_date ?? rental.expected_return_date);
                   const totalCost = weeks * rental.daily_rate;
                   const cfg = statusConfig[rental.status];
@@ -443,6 +448,22 @@ export default function RentalsPage() {
           </Table>
         </div>
       </Card>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, rentals.length)} de {rentals.length}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setPage((p) => p - 1)} disabled={page === 0}>
+              Anterior
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages - 1}>
+              Siguiente
+            </Button>
+          </div>
+        </div>
+      )}
 
       <Dialog open={showModal} onOpenChange={setShowModal}>
         <DialogContent className="sm:max-w-[600px] max-h-[92vh] overflow-y-auto">
