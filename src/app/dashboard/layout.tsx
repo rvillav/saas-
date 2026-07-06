@@ -261,7 +261,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         )}
       >
         {/* Logo */}
-        <div className="flex items-center gap-3 px-6 py-5 border-b border-white/5">
+        <div className="flex items-center gap-3 px-6 pt-[calc(1.25rem_+_env(safe-area-inset-top))] pb-5 border-b border-white/5">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
             <Activity className="w-6 h-6 text-white" />
           </div>
@@ -330,7 +330,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
       {/* Main content */}
       <main className="flex-1 flex flex-col min-h-screen relative z-10">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 flex items-center gap-4 px-4 sm:px-6 py-4 bg-background/30 backdrop-blur-md border-b border-border">
+        <header className="sticky top-0 z-30 flex items-center gap-4 px-4 sm:px-6 pt-[calc(1rem_+_env(safe-area-inset-top))] pb-4 bg-background/30 backdrop-blur-md border-b border-border">
           <button
             onClick={() => setSidebarOpen(true)}
             className="lg:hidden text-slate-400 hover:text-white transition-colors"
