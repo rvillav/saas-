@@ -16,6 +16,11 @@ import {
   Stethoscope,
   Thermometer,
   Layers,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -103,6 +108,12 @@ export default function ProductsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Sorting & Grouping states
+  const [groupBy, setGroupBy] = useState<"NONE" | "CATEGORY" | "BRAND">("NONE");
+  const [sortBy, setSortBy] = useState<keyof Product>("name");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
@@ -117,6 +128,52 @@ export default function ProductsPage() {
 
   useEffect(() => { fetchProducts(); }, [fetchProducts]);
 
+  // ── Sorting handler ────────────────────────────────────────────────────────
+  const handleSort = (column: keyof Product) => {
+    if (sortBy === column) {
+      setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(column);
+      setSortOrder("asc");
+    }
+  };
+
+  // ── Render sortable header helper ──────────────────────────────────────────
+  const renderSortableHeader = (column: keyof Product, label: string, align: "left" | "center" = "left") => {
+    const isSorted = sortBy === column;
+    return (
+      <TableHead
+        className={`cursor-pointer select-none hover:text-foreground hover:bg-muted/50 transition-colors ${
+          align === "center" ? "text-center" : "text-left"
+        }`}
+        onClick={() => handleSort(column)}
+      >
+        <div className={`flex items-center gap-1.5 ${align === "center" ? "justify-center" : "justify-start"}`}>
+          <span className="font-semibold text-xs uppercase tracking-wider">{label}</span>
+          {isSorted ? (
+            sortOrder === "asc" ? (
+              <ArrowUp className="w-3.5 h-3.5 text-primary" />
+            ) : (
+              <ArrowDown className="w-3.5 h-3.5 text-primary" />
+            )
+          ) : (
+            <ArrowUpDown className="w-3 h-3 text-muted-foreground/30" />
+          )}
+        </div>
+      </TableHead>
+    );
+  };
+
+  // ── Collapsible Groups Helpers ─────────────────────────────────────────────
+  const toggleGroup = (key: string) => {
+    setExpandedGroups((prev) => ({
+      ...prev,
+      [key]: prev[key] === false ? true : false,
+    }));
+  };
+
+  const isExpanded = (key: string) => expandedGroups[key] !== false;
+
   // ── Filtering ─────────────────────────────────────────────────────────────
   const filtered = products.filter((p) => {
     const matchSearch =
@@ -125,6 +182,85 @@ export default function ProductsPage() {
     const matchCat = filterCategory === "ALL" || p.category === filterCategory;
     return matchSearch && matchCat;
   });
+
+  // ── Sorting Logic ─────────────────────────────────────────────────────────
+  const sorted = [...filtered].sort((a, b) => {
+    let valA = a[sortBy];
+    let valB = b[sortBy];
+
+    if (valA === null || valA === undefined) valA = "";
+    if (valB === null || valB === undefined) valB = "";
+
+    if (typeof valA === "string" && typeof valB === "string") {
+      return sortOrder === "asc"
+        ? valA.localeCompare(valB)
+        : valB.localeCompare(valA);
+    }
+
+    if (typeof valA === "number" && typeof valB === "number") {
+      return sortOrder === "asc" ? valA - valB : valB - valA;
+    }
+
+    const strA = String(valA).toLowerCase();
+    const strB = String(valB).toLowerCase();
+    return sortOrder === "asc"
+      ? strA.localeCompare(strB)
+      : strB.localeCompare(strA);
+  });
+
+  // ── Grouping Logic ────────────────────────────────────────────────────────
+  type ProductGroup = {
+    key: string;
+    label: string;
+    icon?: any;
+    color?: string;
+    products: Product[];
+    totalStock: number;
+    totalValue: number;
+    totalCost: number;
+  };
+
+  const groups: ProductGroup[] = [];
+
+  if (groupBy === "CATEGORY") {
+    CATEGORIES.forEach((cat) => {
+      const groupProducts = sorted.filter((p) => p.category === cat.key);
+      if (groupProducts.length > 0) {
+        const totalStock = groupProducts.reduce((sum, p) => sum + p.current_stock, 0);
+        const totalValue = groupProducts.reduce((sum, p) => sum + p.unit_price * p.current_stock, 0);
+        const totalCost = groupProducts.reduce((sum, p) => sum + (p.purchase_price ?? 0) * p.current_stock, 0);
+        groups.push({
+          key: cat.key,
+          label: cat.label,
+          icon: cat.icon,
+          color: cat.color,
+          products: groupProducts,
+          totalStock,
+          totalValue,
+          totalCost,
+        });
+      }
+    });
+  } else if (groupBy === "BRAND") {
+    const uniqueBrands = Array.from(new Set(sorted.map((p) => p.brand || "Sin Marca")));
+    uniqueBrands.sort((a, b) => a.localeCompare(b));
+
+    uniqueBrands.forEach((brand) => {
+      const groupProducts = sorted.filter((p) => (p.brand || "Sin Marca") === brand);
+      const totalStock = groupProducts.reduce((sum, p) => sum + p.current_stock, 0);
+      const totalValue = groupProducts.reduce((sum, p) => sum + p.unit_price * p.current_stock, 0);
+      const totalCost = groupProducts.reduce((sum, p) => sum + (p.purchase_price ?? 0) * p.current_stock, 0);
+      
+      groups.push({
+        key: brand,
+        label: brand,
+        products: groupProducts,
+        totalStock,
+        totalValue,
+        totalCost,
+      });
+    });
+  }
 
   // ── Category counts ───────────────────────────────────────────────────────
   const counts = CATEGORIES.reduce<Record<string, number>>((acc, cat) => {
@@ -289,27 +425,45 @@ export default function ProductsPage() {
         })}
       </div>
 
-      {/* Search + active filter label */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="relative flex-1 min-w-48 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Buscar por nombre o SKU..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-          />
+      {/* Search + active filter label + Grouping dropdown */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-wrap">
+        <div className="flex flex-1 items-center gap-3 flex-wrap">
+          <div className="relative flex-1 min-w-[240px] max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por nombre o SKU..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          {filterCategory !== "ALL" && (
+            <Button
+              variant="ghost"
+              onClick={() => setFilterCategory("ALL")}
+              className="gap-1.5 text-muted-foreground hover:text-foreground h-9"
+            >
+              <X className="w-3.5 h-3.5" />
+              Limpiar filtro
+            </Button>
+          )}
         </div>
-        {filterCategory !== "ALL" && (
-          <Button
-            variant="ghost"
-            onClick={() => setFilterCategory("ALL")}
-            className="gap-1.5 text-muted-foreground hover:text-foreground"
-          >
-            <X className="w-3.5 h-3.5" />
-            Limpiar filtro
-          </Button>
-        )}
+
+        <div className="flex items-center gap-2 self-end sm:self-auto">
+          <Label htmlFor="group-by" className="text-xs text-muted-foreground font-medium shrink-0">
+            Agrupar por:
+          </Label>
+          <Select value={groupBy} onValueChange={(val) => setGroupBy(val as any)}>
+            <SelectTrigger id="group-by" className="w-44 h-9 bg-card border-border">
+              <SelectValue placeholder="Sin agrupar" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="NONE">Sin agrupar</SelectItem>
+              <SelectItem value="CATEGORY">Categoría</SelectItem>
+              <SelectItem value="BRAND">Marca</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {error && !showModal && (
@@ -319,49 +473,47 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {/* Table */}
-      <Card>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>SKU</TableHead>
-                <TableHead>Marca</TableHead>
-                <TableHead>Producto</TableHead>
-                <TableHead>Categoría</TableHead>
-                <TableHead>Precio Unit.</TableHead>
-                <TableHead className="text-center">Stock</TableHead>
-                <TableHead className="text-center">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
+      {/* Table / Grouped View */}
+      {loading ? (
+        <Card className="p-8 text-center border border-border bg-card/20">
+          <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin mx-auto" />
+          <p className="text-muted-foreground text-sm mt-3 font-medium">Cargando productos...</p>
+        </Card>
+      ) : sorted.length === 0 ? (
+        <Card className="p-12 text-center border border-dashed border-border bg-card/25">
+          <Package className="w-12 h-12 text-muted-foreground/60 mx-auto mb-3" />
+          <p className="text-muted-foreground font-semibold text-sm">No se encontraron productos.</p>
+          <p className="text-xs text-muted-foreground/60 mt-1">Prueba a cambiar los filtros de búsqueda o categoría.</p>
+        </Card>
+      ) : groupBy === "NONE" ? (
+        <Card className="border border-border shadow-sm">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={7} className="h-32 text-center">
-                    <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin mx-auto" />
-                  </TableCell>
+                  {renderSortableHeader("sku", "SKU")}
+                  {renderSortableHeader("brand", "Marca")}
+                  {renderSortableHeader("name", "Producto")}
+                  {renderSortableHeader("category", "Categoría")}
+                  {renderSortableHeader("unit_price", "Precio Unit.")}
+                  {renderSortableHeader("current_stock", "Stock", "center")}
+                  <TableHead className="text-center text-xs font-semibold uppercase tracking-wider">Acciones</TableHead>
                 </TableRow>
-              ) : filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-32 text-center">
-                    <Package className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-muted-foreground text-sm">No se encontraron productos.</p>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filtered.map((product) => {
+              </TableHeader>
+              <TableBody>
+                {sorted.map((product) => {
                   const cat = getCategoryConfig(product.category);
                   const CatIcon = cat.icon;
                   return (
-                    <TableRow key={product.id} className="group">
-                      <TableCell className="font-mono text-muted-foreground">
+                    <TableRow key={product.id} className="group hover:bg-muted/20">
+                      <TableCell className="font-mono text-muted-foreground text-xs">
                         {product.sku || "—"}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="text-sm">
                         {product.brand || "—"}
                       </TableCell>
                       <TableCell>
-                        <p className="font-medium">{product.name}</p>
+                        <p className="font-medium text-sm">{product.name}</p>
                         {product.description && (
                           <p className="text-xs text-muted-foreground mt-0.5 max-w-xs truncate">
                             {product.description}
@@ -369,12 +521,12 @@ export default function ProductsPage() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border ${cat.color}`}>
-                          <CatIcon className="w-3.5 h-3.5" />
+                        <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${cat.color}`}>
+                          <CatIcon className="w-3 h-3" />
                           {cat.label}
                         </div>
                       </TableCell>
-                      <TableCell className="font-medium">
+                      <TableCell className="font-medium text-sm">
                         {Number(product.unit_price).toLocaleString("es-CL", {
                           style: "currency",
                           currency: "CLP",
@@ -382,7 +534,7 @@ export default function ProductsPage() {
                       </TableCell>
                       <TableCell className="text-center">
                         <div
-                          className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold ${
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold ${
                             product.current_stock <= 5
                               ? "bg-destructive/10 text-destructive border border-destructive/20"
                               : product.current_stock <= 20
@@ -394,10 +546,11 @@ export default function ProductsPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-center">
-                        <div className="flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                           <Button
                             variant="ghost"
                             size="icon"
+                            className="h-8 w-8 hover:bg-muted"
                             onClick={() => openEdit(product)}
                             title="Editar"
                           >
@@ -406,9 +559,9 @@ export default function ProductsPage() {
                           <Button
                             variant="ghost"
                             size="icon"
+                            className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
                             onClick={() => handleDelete(product)}
                             title="Eliminar"
-                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -416,12 +569,158 @@ export default function ProductsPage() {
                       </TableCell>
                     </TableRow>
                   );
-                })
-              )}
-            </TableBody>
-          </Table>
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          {groups.map((group) => {
+            const isGrpExpanded = isExpanded(group.key);
+            const GroupIcon = group.icon;
+            
+            return (
+              <div key={group.key} className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.key)}
+                  className="w-full flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl border bg-card hover:bg-muted/30 border-border transition-all text-left gap-3 focus:outline-none focus:ring-1 focus:ring-ring"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="text-muted-foreground shrink-0">
+                      {isGrpExpanded ? (
+                        <ChevronDown className="w-5 h-5 transition-transform" />
+                      ) : (
+                        <ChevronRight className="w-5 h-5 transition-transform" />
+                      )}
+                    </div>
+                    {GroupIcon && (
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${group.color || "bg-muted"}`}>
+                        <GroupIcon className="w-4.5 h-4.5" />
+                      </div>
+                    )}
+                    <div>
+                      <h3 className="font-bold text-base flex items-center gap-2 flex-wrap">
+                        {group.label}
+                        <Badge variant="secondary" className="px-2 py-0 text-xs font-normal">
+                          {group.products.length} {group.products.length === 1 ? "producto" : "productos"}
+                        </Badge>
+                      </h3>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-6 text-sm text-muted-foreground flex-wrap sm:flex-nowrap">
+                    <div>
+                      <span className="text-xs font-medium text-muted-foreground/60 block">Unidades</span>
+                      <span className="font-bold text-foreground">{group.totalStock.toLocaleString("es-CL")}</span>
+                    </div>
+                    <div>
+                      <span className="text-xs font-medium text-muted-foreground/60 block">Valor compra</span>
+                      <span className="font-bold text-foreground">{CLP(group.totalCost)}</span>
+                    </div>
+                    <div>
+                      <span className="text-xs font-medium text-muted-foreground/60 block">Valor venta</span>
+                      <span className="font-bold text-foreground text-emerald-500">{CLP(group.totalValue)}</span>
+                    </div>
+                  </div>
+                </button>
+
+                {isGrpExpanded && (
+                  <Card className="ml-0 sm:ml-4 overflow-hidden border border-border/80 shadow-sm">
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            {renderSortableHeader("sku", "SKU")}
+                            {renderSortableHeader("brand", "Marca")}
+                            {renderSortableHeader("name", "Producto")}
+                            {renderSortableHeader("category", "Categoría")}
+                            {renderSortableHeader("unit_price", "Precio Unit.")}
+                            {renderSortableHeader("current_stock", "Stock", "center")}
+                            <TableHead className="text-center text-xs font-semibold uppercase tracking-wider">Acciones</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {group.products.map((product) => {
+                            const cat = getCategoryConfig(product.category);
+                            const CatIcon = cat.icon;
+                            return (
+                              <TableRow key={product.id} className="group hover:bg-muted/20">
+                                <TableCell className="font-mono text-muted-foreground text-xs">
+                                  {product.sku || "—"}
+                                </TableCell>
+                                <TableCell className="text-sm">
+                                  {product.brand || "—"}
+                                </TableCell>
+                                <TableCell>
+                                  <p className="font-medium text-sm">{product.name}</p>
+                                  {product.description && (
+                                    <p className="text-xs text-muted-foreground mt-0.5 max-w-xs truncate">
+                                      {product.description}
+                                    </p>
+                                  )}
+                                </TableCell>
+                                <TableCell>
+                                  <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${cat.color}`}>
+                                    <CatIcon className="w-3 h-3" />
+                                    {cat.label}
+                                  </div>
+                                </TableCell>
+                                <TableCell className="font-medium text-sm">
+                                  {Number(product.unit_price).toLocaleString("es-CL", {
+                                    style: "currency",
+                                    currency: "CLP",
+                                  })}
+                                </TableCell>
+                                <TableCell className="text-center">
+                                  <div
+                                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold ${
+                                      product.current_stock <= 5
+                                        ? "bg-destructive/10 text-destructive border border-destructive/20"
+                                        : product.current_stock <= 20
+                                        ? "bg-amber-500/10 text-amber-500 border border-amber-500/20"
+                                        : "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
+                                    }`}
+                                  >
+                                    {product.current_stock}
+                                  </div>
+                                </TableCell>
+                                <TableCell className="text-center">
+                                  <div className="flex items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 hover:bg-muted"
+                                      onClick={() => openEdit(product)}
+                                      title="Editar"
+                                    >
+                                      <Pencil className="w-4 h-4" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                      onClick={() => handleDelete(product)}
+                                      title="Eliminar"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </Button>
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </Card>
+                )}
+              </div>
+            );
+          })}
         </div>
-      </Card>
+      )}
 
       {/* Modal */}
       <Dialog open={showModal} onOpenChange={setShowModal}>
