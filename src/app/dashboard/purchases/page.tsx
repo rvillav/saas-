@@ -26,6 +26,9 @@ import {
   Hash,
   CheckCircle2,
   Truck,
+  FileText,
+  Download,
+  Paperclip,
 } from "lucide-react";
 import { SiiBarcodeScanner } from "@/components/purchases/SiiBarcodeScanner";
 import type {
@@ -92,6 +95,7 @@ type PurchaseInvoice = {
   tax_amount: number;
   total_amount: number;
   shipping_cost?: number;
+  pdf_path?: string | null;
   status: string;
   notes: string | null;
   created_at: string;
@@ -184,6 +188,10 @@ export default function PurchasesPage() {
 
   // PDF & SII PDF417 import state
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
+  const attachPdfInputRef = useRef<HTMLInputElement | null>(null);
+  const [pendingPdfFile, setPendingPdfFile] = useState<File | null>(null);
+  const [attachingInvoiceId, setAttachingInvoiceId] = useState<string | null>(null);
+  const [uploadingPdfId, setUploadingPdfId] = useState<string | null>(null);
   const [parsingPdf, setParsingPdf] = useState(false);
   const [parseNotice, setParseNotice] = useState<{
     provider?: string;
@@ -203,7 +211,7 @@ export default function PurchasesPage() {
       .from("purchase_invoices")
       .select(
         `id, invoice_number, supplier_name, supplier_rut, purchase_date,
-         subtotal, tax_amount, total_amount, shipping_cost, status, notes, created_at,
+         subtotal, tax_amount, total_amount, shipping_cost, pdf_path, status, notes, created_at,
          purchase_invoice_items(
            id, product_id, quantity, unit_purchase_price, supplier_code,
            products(name, sku, category),
@@ -232,6 +240,7 @@ export default function PurchasesPage() {
     setLineItems([newLineItem()]);
     setActionError("");
     setParseNotice(null);
+    setPendingPdfFile(null);
     setShowCreate(true);
   }
 
@@ -239,11 +248,41 @@ export default function PurchasesPage() {
     setShowCreate(false);
     setActionError("");
     setParseNotice(null);
+    setPendingPdfFile(null);
+  }
+
+  async function uploadInvoicePdf(invoiceId: string, file: File): Promise<string | null> {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`/api/purchases/${invoiceId}/pdf`, {
+      method: "POST",
+      body: fd,
+    });
+    const json = (await res.json()) as { ok: boolean; error?: string };
+    if (!res.ok || !json.ok) {
+      return json.error ?? "No se pudo guardar el respaldo PDF.";
+    }
+    return null;
+  }
+
+  async function handleAttachExistingPdf(invoiceId: string, file: File) {
+    setUploadingPdfId(invoiceId);
+    setFetchError("");
+    const err = await uploadInvoicePdf(invoiceId, file);
+    setUploadingPdfId(null);
+    setAttachingInvoiceId(null);
+    if (attachPdfInputRef.current) attachPdfInputRef.current.value = "";
+    if (err) {
+      setFetchError(err);
+      return;
+    }
+    fetchData();
   }
 
   async function handlePdfFile(file: File) {
     setActionError("");
     setParseNotice(null);
+    setPendingPdfFile(file);
     setParsingPdf(true);
     try {
       const fd = new FormData();
@@ -451,13 +490,22 @@ export default function PurchasesPage() {
           })),
       })),
     });
-    setSaving(false);
-
     if (!result.ok) {
+      setSaving(false);
       setActionError(result.error);
       return;
     }
 
+    if (pendingPdfFile && result.id) {
+      const uploadErr = await uploadInvoicePdf(result.id, pendingPdfFile);
+      if (uploadErr) {
+        setFetchError(
+          `La factura se registró correctamente, pero falló el respaldo del PDF: ${uploadErr}`
+        );
+      }
+    }
+
+    setSaving(false);
     closeCreate();
     fetchData();
   }
@@ -681,14 +729,25 @@ export default function PurchasesPage() {
                         {/* Actions */}
                         <TableCell className="text-right">
                           <div
-                            className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="flex justify-end items-center gap-1"
                             onClick={(e) => e.stopPropagation()}
                           >
+                            {inv.pdf_path && (
+                              <a
+                                href={`/api/purchases/${inv.id}/pdf`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Ver PDF de respaldo"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 transition-colors"
+                              >
+                                <FileText className="w-4 h-4" />
+                              </a>
+                            )}
                             {isAdmin && inv.status === "CONFIRMED" && (
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10"
+                                className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity"
                                 title="Anular factura"
                                 onClick={() => {
                                   setActionError("");
@@ -707,12 +766,59 @@ export default function PurchasesPage() {
                         <TableRow key={`${inv.id}-detail`} className="bg-muted/10">
                           <TableCell colSpan={8} className="py-0">
                             <div className="px-4 py-4 space-y-3">
-                              {/* Meta */}
-                              {inv.notes && (
-                                <p className="text-xs text-muted-foreground italic">
-                                  Nota: {inv.notes}
-                                </p>
-                              )}
+                              {/* Meta & PDF backup bar */}
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                {inv.notes ? (
+                                  <p className="text-xs text-muted-foreground italic">
+                                    Nota: {inv.notes}
+                                  </p>
+                                ) : (
+                                  <span />
+                                )}
+                                <div className="flex items-center gap-2">
+                                  {inv.pdf_path ? (
+                                    <>
+                                      <a
+                                        href={`/api/purchases/${inv.id}/pdf`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1.5 rounded-md border border-blue-500/30 bg-blue-500/10 px-2.5 py-1 text-xs font-medium text-blue-300 hover:bg-blue-500/20 transition-colors"
+                                      >
+                                        <FileText className="w-3.5 h-3.5" />
+                                        Ver PDF
+                                      </a>
+                                      <a
+                                        href={`/api/purchases/${inv.id}/pdf?download=1`}
+                                        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/30 px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-white hover:bg-muted/60 transition-colors"
+                                      >
+                                        <Download className="w-3.5 h-3.5" />
+                                        Descargar
+                                      </a>
+                                    </>
+                                  ) : (
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant="outline"
+                                      disabled={uploadingPdfId === inv.id}
+                                      onClick={() => {
+                                        setAttachingInvoiceId(inv.id);
+                                        attachPdfInputRef.current?.click();
+                                      }}
+                                      className="h-7 gap-1.5 text-xs"
+                                    >
+                                      {uploadingPdfId === inv.id ? (
+                                        <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                      ) : (
+                                        <Paperclip className="w-3.5 h-3.5" />
+                                      )}
+                                      {uploadingPdfId === inv.id
+                                        ? "Subiendo PDF…"
+                                        : "Adjuntar respaldo PDF"}
+                                    </Button>
+                                  )}
+                                </div>
+                              </div>
 
                               {/* Items sub-table */}
                               <div className="rounded-lg border border-border/50 overflow-hidden">
@@ -930,6 +1036,24 @@ export default function PurchasesPage() {
                   />
                 </div>
               </div>
+
+              {pendingPdfFile && (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-blue-500/20 bg-blue-500/10 px-3 py-1.5 text-xs text-blue-200">
+                  <span className="flex items-center gap-1.5 truncate">
+                    <Paperclip className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                    Respaldo PDF adjunto:{" "}
+                    <span className="font-mono truncate">{pendingPdfFile.name}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPendingPdfFile(null)}
+                    className="text-blue-300 hover:text-white shrink-0"
+                    title="Quitar respaldo PDF"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
 
               {parseNotice && (
                 <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200 space-y-1">
@@ -1452,6 +1576,19 @@ export default function PurchasesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <input
+        ref={attachPdfInputRef}
+        type="file"
+        accept="application/pdf,.pdf"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file && attachingInvoiceId) {
+            handleAttachExistingPdf(attachingInvoiceId, file);
+          }
+        }}
+      />
+
       <SiiBarcodeScanner
         open={showScanner}
         onClose={() => setShowScanner(false)}
