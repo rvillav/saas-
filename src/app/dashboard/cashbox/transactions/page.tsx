@@ -112,23 +112,23 @@ export default function CashTransactionsPage() {
           <CalendarDays className="w-4 h-4 text-muted-foreground" />
           <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-40 [color-scheme:dark]" />
           <span className="text-muted-foreground text-sm">→</span>
-          <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-40 [color-scheme:dark]" />
+          <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-40" />
         </div>
       </div>
 
       {/* Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="p-4 bg-emerald-500/5 border-emerald-500/20">
-          <p className="text-xs text-emerald-500 font-medium">Ingresos</p>
-          <p className="text-xl font-bold text-emerald-500 mt-1">{formatCLP(totalIncome)}</p>
+        <Card className="card-shine p-4">
+          <p className="text-xs text-muted-foreground font-medium">Ingresos</p>
+          <p className="text-xl font-bold tabular-nums text-[#0B6E64] mt-1">{formatCLP(totalIncome)}</p>
         </Card>
-        <Card className="p-4 bg-red-500/5 border-red-500/20">
-          <p className="text-xs text-red-400 font-medium">Egresos</p>
-          <p className="text-xl font-bold text-red-400 mt-1">{formatCLP(totalExpenses)}</p>
+        <Card className="card-shine p-4">
+          <p className="text-xs text-muted-foreground font-medium">Egresos</p>
+          <p className="text-xl font-bold tabular-nums text-red-700 mt-1">{formatCLP(totalExpenses)}</p>
         </Card>
-        <Card className="p-4 bg-blue-500/5 border-blue-500/20">
-          <p className="text-xs text-blue-400 font-medium">Neto</p>
-          <p className={`text-xl font-bold mt-1 ${totalIncome - totalExpenses >= 0 ? "text-blue-400" : "text-destructive"}`}>{formatCLP(totalIncome - totalExpenses)}</p>
+        <Card className="card-shine p-4">
+          <p className="text-xs text-muted-foreground font-medium">Neto</p>
+          <p className={`text-xl font-bold tabular-nums mt-1 ${totalIncome - totalExpenses >= 0 ? "text-foreground" : "text-red-700"}`}>{formatCLP(totalIncome - totalExpenses)}</p>
         </Card>
       </div>
 
@@ -170,7 +170,7 @@ export default function CashTransactionsPage() {
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border ${
                         txn.type === "INCOME"
                           ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-                          : "bg-red-500/10 text-red-400 border-red-500/20"
+                          : "bg-red-50 text-red-700 border-red-200"
                       }`}>
                         {txn.type === "INCOME" ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
                         {txn.type === "INCOME" ? "Ingreso" : "Egreso"}
@@ -184,7 +184,7 @@ export default function CashTransactionsPage() {
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
-                      <span className={`font-semibold ${txn.type === "INCOME" ? "text-emerald-500" : "text-red-400"}`}>
+                      <span className={`font-semibold tabular-nums ${txn.type === "INCOME" ? "text-[#0B6E64]" : "text-red-700"}`}>
                         {txn.type === "INCOME" ? "+" : "-"}{formatCLP(txn.amount)}
                       </span>
                     </TableCell>

@@ -553,9 +553,9 @@ export default function PurchasesPage() {
       {/* ── Header ───────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
-            <PackagePlus className="w-8 h-8 text-emerald-400" />
-            Facturas de Compra
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2.5 text-foreground">
+            <PackagePlus className="w-7 h-7 text-[#0B6E64]" />
+            Facturas de compra
           </h1>
           <p className="text-muted-foreground mt-1">
             Registro de compras a proveedores y reposición de stock
@@ -575,35 +575,32 @@ export default function PurchasesPage() {
           {
             label: "Facturas del mes",
             value: thisMonthInvoices.length,
-            color: "from-blue-500 to-blue-600",
-            shadow: "shadow-blue-500/20",
+            tone: "bg-sky-50 text-sky-700 border-sky-200/80",
           },
           {
             label: "Invertido este mes",
             value: formatCLP(monthTotal),
-            color: "from-emerald-500 to-emerald-600",
-            shadow: "shadow-emerald-500/20",
+            tone: "bg-[#E6F4F1] text-[#0B6E64] border-[#CBE5E1]",
           },
           {
             label: "Unidades recibidas",
             value: monthUnits,
-            color: "from-violet-500 to-violet-600",
-            shadow: "shadow-violet-500/20",
+            tone: "bg-amber-50 text-amber-700 border-amber-200/80",
           },
         ].map((stat) => (
-          <Card key={stat.label} className="relative overflow-hidden">
+          <Card key={stat.label} className="card-shine">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 {stat.label}
               </CardTitle>
               <div
-                className={`w-8 h-8 rounded-lg bg-gradient-to-br ${stat.color} flex items-center justify-center shadow-md ${stat.shadow}`}
+                className={`w-9 h-9 rounded-lg border ${stat.tone} flex items-center justify-center`}
               >
-                <PackagePlus className="w-4 h-4 text-white" />
+                <PackagePlus className="w-4 h-4" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
+              <div className="text-2xl font-bold tabular-nums tracking-tight">{stat.value}</div>
             </CardContent>
           </Card>
         ))}
@@ -716,11 +713,11 @@ export default function PurchasesPage() {
                         {/* Status */}
                         <TableCell className="text-center">
                           {inv.status === "CONFIRMED" ? (
-                            <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/20">
+                            <Badge className="bg-[#E6F4F1] text-[#0B6E64] border-[#CBE5E1]">
                               Confirmada
                             </Badge>
                           ) : (
-                            <Badge className="bg-destructive/15 text-destructive border-destructive/20">
+                            <Badge className="bg-red-50 text-red-700 border-red-200">
                               Anulada
                             </Badge>
                           )}
@@ -747,7 +744,7 @@ export default function PurchasesPage() {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-opacity"
+                                className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                                 title="Anular factura"
                                 onClick={() => {
                                   setActionError("");
@@ -980,7 +977,7 @@ export default function PurchasesPage() {
         <DialogContent className="sm:max-w-[880px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <PackagePlus className="w-5 h-5 text-emerald-400" />
+              <PackagePlus className="w-5 h-5 text-[#0B6E64]" />
               Nueva Factura de Compra
             </DialogTitle>
           </DialogHeader>
@@ -1464,7 +1461,7 @@ export default function PurchasesPage() {
                   </div>
                   <div className="flex justify-between font-semibold border-t border-border/50 pt-1 mt-1">
                     <span>Total IVA incluido</span>
-                    <span className="tabular-nums text-emerald-400">
+                    <span className="tabular-nums text-[#0B6E64]">
                       {formatCLP(itemsTotal)}
                     </span>
                   </div>

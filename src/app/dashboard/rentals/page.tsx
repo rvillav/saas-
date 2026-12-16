@@ -535,7 +535,7 @@ export default function RentalsPage() {
                 </div>
               </div>
               <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                <p className="text-xs text-blue-400">
+                <p className="text-xs font-medium text-[#0B6E64]">
                   💰 Tarifa fija: <span className="font-semibold">${WEEKLY_RATE.toLocaleString("es-CL")}/semana</span> por equipo. La fecha de inicio es hoy y la devolución se calcula automáticamente.
                 </p>
               </div>

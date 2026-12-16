@@ -349,7 +349,7 @@ export default function RequestsPage() {
                   variant="ghost" 
                   size="sm" 
                   onClick={addLineItem}
-                  className="h-8 gap-1 text-blue-500 hover:text-blue-400"
+                  className="h-8 gap-1 text-[#0B6E64] hover:text-[#095A52]"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Añadir Ítem

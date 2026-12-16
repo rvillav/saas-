@@ -32,6 +32,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StatCard } from "@/components/dashboard/StatCard";
+import { PageHeader } from "@/components/dashboard/PageHeader";
 import { formatCLP } from "@/lib/format";
 
 // ── Category config ──────────────────────────────────────────────────────────
@@ -39,29 +41,29 @@ const CATEGORIES = [
   {
     key: "MASCARILLA",
     label: "Mascarilla",
-    color: "bg-violet-500/10 text-violet-500 border-violet-500/20",
-    activeFilter: "bg-violet-500/20 text-violet-500 border-violet-500",
+    color: "bg-[#EEF2F5] text-[#2B3E4B] border-[#D8E1E8]",
+    activeFilter: "bg-[#E6F4F1] text-[#0B6E64] border-[#0B6E64]/40",
     icon: Wind,
   },
   {
     key: "CPAP",
     label: "CPAP",
-    color: "bg-blue-500/10 text-blue-500 border-blue-500/20",
-    activeFilter: "bg-blue-500/20 text-blue-500 border-blue-500",
+    color: "bg-[#E6F4F1] text-[#0B6E64] border-[#CBE5E1]",
+    activeFilter: "bg-[#E6F4F1] text-[#0B6E64] border-[#0B6E64]/40",
     icon: Stethoscope,
   },
   {
     key: "TUBO_CALEFACCIONADO",
-    label: "Tubo Calefaccionado",
-    color: "bg-amber-500/10 text-amber-500 border-amber-500/20",
-    activeFilter: "bg-amber-500/20 text-amber-500 border-amber-500",
+    label: "Tubo calefaccionado",
+    color: "bg-amber-50 text-amber-800 border-amber-200/80",
+    activeFilter: "bg-[#E6F4F1] text-[#0B6E64] border-[#0B6E64]/40",
     icon: Thermometer,
   },
   {
     key: "OTROS",
     label: "Otros",
-    color: "bg-slate-500/10 text-slate-500 border-slate-500/20",
-    activeFilter: "bg-slate-500/20 text-slate-500 border-slate-500",
+    color: "bg-slate-100 text-slate-700 border-slate-200",
+    activeFilter: "bg-[#E6F4F1] text-[#0B6E64] border-[#0B6E64]/40",
     icon: Layers,
   },
 ] as const;
@@ -165,7 +167,7 @@ export default function ProductsPage() {
         onClick={() => handleSort(column)}
       >
         <div className={`flex items-center gap-1.5 ${align === "center" ? "justify-center" : "justify-start"}`}>
-          <span className="font-semibold text-xs uppercase tracking-wider">{label}</span>
+          <span className="font-semibold text-xs text-muted-foreground">{label}</span>
           {isSorted ? (
             sortOrder === "asc" ? (
               <ArrowUp className="w-3.5 h-3.5 text-primary" />
@@ -382,110 +384,129 @@ export default function ProductsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Bodega</h1>
-          <p className="text-muted-foreground mt-1">Gestiona el inventario activo y el catálogo</p>
-        </div>
-        <Button onClick={openCreate} className="gap-2">
-          <Plus className="w-4 h-4" />
-          Añadir a Bodega
-        </Button>
-      </div>
+      <PageHeader
+        title="Bodega"
+        description="Inventario activo, valorización y trazabilidad por número de serie"
+        actions={
+          <Button onClick={openCreate} className="gap-2">
+            <Plus className="w-4 h-4" />
+            Añadir producto
+          </Button>
+        }
+      />
 
       {/* Inventory summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card className="p-4 bg-muted/20">
-          <p className="text-xs text-muted-foreground font-medium">Productos distintos</p>
-          <p className="text-2xl font-bold mt-1">{products.length}</p>
-        </Card>
-        <Card className="p-4 bg-blue-500/5 border-blue-500/20">
-          <p className="text-xs text-blue-400 font-medium">Unidades en stock</p>
-          <p className="text-2xl font-bold text-blue-400 mt-1">{totalUnits.toLocaleString("es-CL")}</p>
-        </Card>
-        <Card className="p-4 bg-amber-500/5 border-amber-500/20">
-          <p className="text-xs text-amber-400 font-medium">Valor de compra</p>
-          <p className="text-2xl font-bold text-amber-400 mt-1">{formatCLP(totalCost)}</p>
-          <p className="text-xs text-amber-400/60 mt-0.5">precio compra × stock</p>
-        </Card>
-        <Card className="p-4 bg-emerald-500/5 border-emerald-500/20">
-          <p className="text-xs text-emerald-400 font-medium">Valor de venta</p>
-          <p className="text-2xl font-bold text-emerald-400 mt-1">{formatCLP(totalValue)}</p>
-          <p className="text-xs text-emerald-400/60 mt-0.5">precio venta × stock</p>
-        </Card>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Productos distintos"
+          value={products.length}
+          icon={Package}
+          tone="blue"
+          hint="Catálogo activo"
+        />
+        <StatCard
+          label="Unidades en stock"
+          value={totalUnits.toLocaleString("es-CL")}
+          icon={Layers}
+          tone="cyan"
+          hint="Suma física en bodega"
+        />
+        <StatCard
+          label="Valor de compra"
+          value={formatCLP(totalCost)}
+          icon={Stethoscope}
+          tone="amber"
+          hint="Precio compra × stock"
+        />
+        <StatCard
+          label="Valor de venta"
+          value={formatCLP(totalValue)}
+          icon={Wind}
+          tone="emerald"
+          hint="Precio venta × stock"
+        />
       </div>
 
-      {/* Category cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {CATEGORIES.map((cat) => {
-          const Icon = cat.icon;
-          const isActive = filterCategory === cat.key;
-          return (
+      {/* Category segmented filter + Search + Grouping */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Segmented category tabs */}
+          <div
+            role="tablist"
+            aria-label="Filtrar por categoría"
+            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border bg-[#EEF2F5] p-1"
+          >
             <button
-              key={cat.key}
-              onClick={() => setFilterCategory(isActive ? "ALL" : cat.key)}
-              className={`flex items-center gap-3 p-4 rounded-xl border text-left transition-all ${
-                isActive
-                  ? cat.activeFilter
-                  : "bg-card text-card-foreground hover:bg-muted/50 border-border"
+              type="button"
+              role="tab"
+              aria-selected={filterCategory === "ALL"}
+              onClick={() => setFilterCategory("ALL")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                filterCategory === "ALL"
+                  ? "bg-white text-[#0B6E64] shadow-xs ring-1 ring-border"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                isActive ? "bg-current/10" : "bg-muted"
-              }`}>
-                <Icon className={`w-5 h-5 ${isActive ? "" : "text-muted-foreground"}`} />
-              </div>
-              <div>
-                <p className={`text-xs font-semibold ${isActive ? "" : "text-muted-foreground"}`}>
-                  {cat.label}
-                </p>
-                <p className={`text-xl font-bold ${isActive ? "" : ""}`}>
-                  {counts[cat.key] ?? 0}
-                </p>
-              </div>
+              Todas <span className="ml-1 tabular-nums opacity-75">{products.length}</span>
             </button>
-          );
-        })}
-      </div>
-
-      {/* Search + active filter label + Grouping dropdown */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 flex-wrap">
-        <div className="flex flex-1 items-center gap-3 flex-wrap">
-          <div className="relative flex-1 min-w-[240px] max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Buscar por nombre o SKU..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-            />
+            {CATEGORIES.map((cat) => {
+              const isActive = filterCategory === cat.key;
+              return (
+                <button
+                  key={cat.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setFilterCategory(isActive ? "ALL" : cat.key)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    isActive
+                      ? "bg-white text-[#0B6E64] shadow-xs ring-1 ring-border"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {cat.label} <span className="ml-1 tabular-nums opacity-75">{counts[cat.key] ?? 0}</span>
+                </button>
+              );
+            })}
           </div>
-          {filterCategory !== "ALL" && (
-            <Button
-              variant="ghost"
-              onClick={() => setFilterCategory("ALL")}
-              className="gap-1.5 text-muted-foreground hover:text-foreground h-9"
-            >
-              <X className="w-3.5 h-3.5" />
-              Limpiar filtro
-            </Button>
-          )}
+
+          {/* Grouping segmented control */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Vista:</span>
+            <div className="inline-flex items-center rounded-lg border border-border bg-[#EEF2F5] p-0.5">
+              {(
+                [
+                  { key: "NONE", label: "Lista" },
+                  { key: "CATEGORY", label: "Categoría" },
+                  { key: "BRAND", label: "Marca" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setGroupBy(opt.key)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    groupBy === opt.key
+                      ? "bg-white text-[#0B6E64] shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto">
-          <Label htmlFor="group-by" className="text-xs text-muted-foreground font-medium shrink-0">
-            Agrupar por:
-          </Label>
-          <Select value={groupBy} onValueChange={(val) => setGroupBy(val as any)}>
-            <SelectTrigger id="group-by" className="w-44 h-9 bg-card border-border">
-              <SelectValue placeholder="Sin agrupar" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="NONE">Sin agrupar</SelectItem>
-              <SelectItem value="CATEGORY">Categoría</SelectItem>
-              <SelectItem value="BRAND">Marca</SelectItem>
-            </SelectContent>
-          </Select>
+        {/* Search bar */}
+        <div className="relative max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por nombre, SKU, marca o número de serie..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9 bg-white"
+          />
         </div>
       </div>
 
@@ -520,7 +541,7 @@ export default function ProductsPage() {
                   {renderSortableHeader("category", "Categoría")}
                   {renderSortableHeader("unit_price", "Precio Unit.")}
                   {renderSortableHeader("current_stock", "Stock", "center")}
-                  <TableHead className="text-center text-xs font-semibold uppercase tracking-wider">Acciones</TableHead>
+                  <TableHead className="text-center text-xs font-semibold text-muted-foreground">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -593,11 +614,11 @@ export default function ProductsPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-center">
-                        <div className="flex items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex items-center justify-center gap-1">
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 hover:bg-muted"
+                            className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted"
                             onClick={() => openEdit(product)}
                             title="Editar"
                           >
@@ -606,7 +627,7 @@ export default function ProductsPage() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                             onClick={() => handleDelete(product)}
                             title="Eliminar"
                           >
@@ -685,7 +706,7 @@ export default function ProductsPage() {
                             {renderSortableHeader("category", "Categoría")}
                             {renderSortableHeader("unit_price", "Precio Unit.")}
                             {renderSortableHeader("current_stock", "Stock", "center")}
-                            <TableHead className="text-center text-xs font-semibold uppercase tracking-wider">Acciones</TableHead>
+                            <TableHead className="text-center text-xs font-semibold text-muted-foreground">Acciones</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -758,11 +779,11 @@ export default function ProductsPage() {
                                   </div>
                                 </TableCell>
                                 <TableCell className="text-center">
-                                  <div className="flex items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <div className="flex items-center justify-center gap-1">
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      className="h-8 w-8 hover:bg-muted"
+                                      className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted"
                                       onClick={() => openEdit(product)}
                                       title="Editar"
                                     >
@@ -771,7 +792,7 @@ export default function ProductsPage() {
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                                      className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                                       onClick={() => handleDelete(product)}
                                       title="Eliminar"
                                     >

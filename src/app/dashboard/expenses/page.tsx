@@ -206,31 +206,37 @@ export default function ExpensesPage() {
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="p-5 bg-red-500/5 border-red-500/20">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-xs font-medium text-red-400 uppercase tracking-wider">Gastos en Rango Filtrado</p>
-            <TrendingDown className="w-5 h-5 text-red-400" />
+        <Card className="card-shine p-5">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm font-medium text-muted-foreground">Gastos en rango filtrado</p>
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700">
+              <TrendingDown className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-2xl font-bold text-red-400">{formatCLP(totalOutflow)}</p>
-          <p className="text-xs text-red-400/60 mt-1">{filteredExpenses.length} egresos registrados</p>
+          <p className="text-2xl font-bold tabular-nums text-red-700">{formatCLP(totalOutflow)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{filteredExpenses.length} egresos registrados</p>
         </Card>
 
-        <Card className="p-5 bg-amber-500/5 border-amber-500/20">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-xs font-medium text-amber-400 uppercase tracking-wider">Egresos de Hoy</p>
-            <ArrowDownRight className="w-5 h-5 text-amber-400" />
+        <Card className="card-shine p-5">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm font-medium text-muted-foreground">Egresos de hoy</p>
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700">
+              <ArrowDownRight className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-2xl font-bold text-amber-400">{formatCLP(todayOutflow)}</p>
-          <p className="text-xs text-amber-400/60 mt-1">Para la fecha {new Date().toLocaleDateString("es-CL")}</p>
+          <p className="text-2xl font-bold tabular-nums text-amber-800">{formatCLP(todayOutflow)}</p>
+          <p className="text-xs text-muted-foreground mt-1">Fecha {new Date().toLocaleDateString("es-CL")}</p>
         </Card>
 
-        <Card className="p-5 bg-indigo-500/5 border-indigo-500/20">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-xs font-medium text-indigo-400 uppercase tracking-wider">Caja General</p>
-            <DollarSign className="w-5 h-5 text-indigo-400" />
+        <Card className="card-shine p-5">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm font-medium text-muted-foreground">Caja general</p>
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#CBE5E1] bg-[#E6F4F1] text-[#0B6E64]">
+              <DollarSign className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-sm font-semibold text-muted-foreground mt-1">Actualizado en tiempo real</p>
-          <p className="text-xs text-indigo-400/60 mt-2">
+          <p className="text-base font-semibold text-foreground mt-1">Actualizado en tiempo real</p>
+          <p className="text-xs text-muted-foreground mt-1">
             Afecta el balance neto del resumen de caja diario.
           </p>
         </Card>
@@ -342,7 +348,7 @@ export default function ExpensesPage() {
                     <TableCell className="text-sm text-muted-foreground max-w-sm truncate">
                       {expense.description || "—"}
                     </TableCell>
-                    <TableCell className="text-right font-bold text-red-400">
+                    <TableCell className="text-right font-bold tabular-nums text-red-700">
                       -{formatCLP(expense.amount)}
                     </TableCell>
                     {isAdmin && (

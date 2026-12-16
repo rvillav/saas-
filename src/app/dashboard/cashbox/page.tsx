@@ -251,44 +251,50 @@ export default function CashboxPage() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-5 relative overflow-hidden group">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Saldo Actual</p>
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-500/20">
-              <DollarSign className="w-5 h-5 text-white" />
+        <Card className="card-shine p-5">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm font-medium text-muted-foreground">Saldo actual</p>
+            <div className="w-9 h-9 rounded-lg border border-[#CBE5E1] bg-[#E6F4F1] text-[#0B6E64] flex items-center justify-center">
+              <DollarSign className="w-4 h-4" />
             </div>
           </div>
-          <p className={`text-3xl font-bold ${currentBalance >= 0 ? "text-emerald-500" : "text-destructive"}`}>
+          <p className={`text-2xl font-bold tabular-nums ${currentBalance >= 0 ? "text-[#0B6E64]" : "text-red-700"}`}>
             {loading ? "—" : formatCLP(currentBalance)}
           </p>
           <p className="text-xs text-muted-foreground mt-1">Apertura: {loading ? "—" : formatCLP(openBal)}</p>
         </Card>
 
-        <Card className="p-5 bg-emerald-500/5 border-emerald-500/20">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-xs font-medium text-emerald-500 uppercase tracking-wider">Ingresos Hoy</p>
-            <ArrowUpRight className="w-5 h-5 text-emerald-500" />
+        <Card className="card-shine p-5">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm font-medium text-muted-foreground">Ingresos hoy</p>
+            <div className="w-9 h-9 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 flex items-center justify-center">
+              <ArrowUpRight className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-2xl font-bold text-emerald-500">{loading ? "—" : formatCLP(todayIncome)}</p>
-          <p className="text-xs text-emerald-500/60 mt-1">{transactions.filter(t => t.type === "INCOME").length} transacciones</p>
+          <p className="text-2xl font-bold tabular-nums text-emerald-700">{loading ? "—" : formatCLP(todayIncome)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{transactions.filter(t => t.type === "INCOME").length} transacciones</p>
         </Card>
 
-        <Card className="p-5 bg-red-500/5 border-red-500/20">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-xs font-medium text-red-400 uppercase tracking-wider">Egresos Hoy</p>
-            <ArrowDownRight className="w-5 h-5 text-red-400" />
+        <Card className="card-shine p-5">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm font-medium text-muted-foreground">Egresos hoy</p>
+            <div className="w-9 h-9 rounded-lg border border-red-200 bg-red-50 text-red-700 flex items-center justify-center">
+              <ArrowDownRight className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-2xl font-bold text-red-400">{loading ? "—" : formatCLP(todayExpenses)}</p>
-          <p className="text-xs text-red-400/60 mt-1">{transactions.filter(t => t.type === "EXPENSE").length} transacciones</p>
+          <p className="text-2xl font-bold tabular-nums text-red-700">{loading ? "—" : formatCLP(todayExpenses)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{transactions.filter(t => t.type === "EXPENSE").length} transacciones</p>
         </Card>
 
-        <Card className="p-5 bg-violet-500/5 border-violet-500/20">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-xs font-medium text-violet-400 uppercase tracking-wider">Balance del Mes</p>
-            <TrendingUp className="w-5 h-5 text-violet-400" />
+        <Card className="card-shine p-5">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm font-medium text-muted-foreground">Balance del mes</p>
+            <div className="w-9 h-9 rounded-lg border border-sky-200 bg-sky-50 text-sky-700 flex items-center justify-center">
+              <TrendingUp className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-2xl font-bold text-violet-400">{loading ? "—" : formatCLP(monthIncome - monthExpenses)}</p>
-          <p className="text-xs text-violet-400/60 mt-1">{formatCLP(monthIncome)} ing. / {formatCLP(monthExpenses)} egr.</p>
+          <p className="text-2xl font-bold tabular-nums text-foreground">{loading ? "—" : formatCLP(monthIncome - monthExpenses)}</p>
+          <p className="text-xs text-muted-foreground mt-1">{formatCLP(monthIncome)} ing. / {formatCLP(monthExpenses)} egr.</p>
         </Card>
       </div>
 
@@ -339,7 +345,7 @@ export default function CashboxPage() {
         {/* Monthly totals */}
         <div className="flex gap-6 mt-4 pt-4 border-t border-border/50 text-sm">
           <div><span className="text-muted-foreground">Total Ingresos:</span> <span className="font-semibold text-emerald-500">{formatCLP(monthIncome)}</span></div>
-          <div><span className="text-muted-foreground">Total Egresos:</span> <span className="font-semibold text-red-400">{formatCLP(monthExpenses)}</span></div>
+          <div><span className="text-muted-foreground">Total egresos:</span> <span className="font-semibold tabular-nums text-red-700">{formatCLP(monthExpenses)}</span></div>
           <div><span className="text-muted-foreground">Neto:</span> <span className={`font-semibold ${monthIncome - monthExpenses >= 0 ? "text-emerald-500" : "text-destructive"}`}>{formatCLP(monthIncome - monthExpenses)}</span></div>
         </div>
       </Card>
@@ -362,7 +368,7 @@ export default function CashboxPage() {
           ) : (
             transactions.map(txn => (
               <div key={txn.id} className="flex items-center gap-4 px-6 py-4 hover:bg-muted/30 transition-colors">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${txn.type === "INCOME" ? "bg-emerald-500/10 text-emerald-500" : "bg-red-500/10 text-red-400"}`}>
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${txn.type === "INCOME" ? "bg-[#E6F4F1] text-[#0B6E64]" : "bg-red-50 text-red-700"}`}>
                   {txn.type === "INCOME" ? <ArrowUpRight className="w-5 h-5" /> : <ArrowDownRight className="w-5 h-5" />}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -373,7 +379,7 @@ export default function CashboxPage() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className={`text-sm font-bold ${txn.type === "INCOME" ? "text-emerald-500" : "text-red-400"}`}>
+                  <span className={`text-sm font-bold tabular-nums ${txn.type === "INCOME" ? "text-[#0B6E64]" : "text-red-700"}`}>
                     {txn.type === "INCOME" ? "+" : "-"}{formatCLP(txn.amount)}
                   </span>
                   <p className="text-xs text-muted-foreground mt-0.5">

@@ -215,7 +215,7 @@ export default function AdminPage() {
         </div>
         <button
           onClick={() => setShowInvite(true)}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold hover:from-blue-500 hover:to-indigo-500 transition-all shadow-lg shadow-blue-500/25 text-sm w-full sm:w-auto shrink-0"
+          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0B6E64] text-white font-semibold hover:bg-[#095A52] transition-colors text-sm w-full sm:w-auto shrink-0"
         >
           <UserPlus className="w-4 h-4" />
           Invitar Usuario

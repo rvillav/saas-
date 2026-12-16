@@ -60,12 +60,12 @@ const statusConfig: Record<
 > = {
   ACTIVE: {
     label: "Activo",
-    color: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+    color: "bg-sky-50 text-sky-800 border-sky-200",
     icon: Clock,
   },
   RETURNED: {
     label: "Devuelto",
-    color: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+    color: "bg-[#E6F4F1] text-[#0B6E64] border-[#CBE5E1]",
     icon: CheckCircle2,
   },
   LOST: {
@@ -237,21 +237,21 @@ export default function LoansPage() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card className="p-4 bg-muted/20">
-          <p className="text-xs text-muted-foreground font-medium">Total Registros</p>
-          <p className="text-2xl font-bold mt-1">{loans.length}</p>
+        <Card className="card-shine p-4">
+          <p className="text-xs text-muted-foreground font-medium">Total registros</p>
+          <p className="text-2xl font-bold tabular-nums text-foreground mt-1">{loans.length}</p>
         </Card>
-        <Card className="p-4 bg-blue-500/5 border-blue-500/20">
-          <p className="text-xs text-blue-400 font-medium">Activos</p>
-          <p className="text-2xl font-bold text-blue-400 mt-1">{activeCount}</p>
+        <Card className="card-shine p-4">
+          <p className="text-xs text-muted-foreground font-medium">Activos</p>
+          <p className="text-2xl font-bold tabular-nums text-sky-700 mt-1">{activeCount}</p>
         </Card>
-        <Card className="p-4 bg-emerald-500/5 border-emerald-500/20">
-          <p className="text-xs text-emerald-400 font-medium">Devueltos</p>
-          <p className="text-2xl font-bold text-emerald-400 mt-1">{returnedCount}</p>
+        <Card className="card-shine p-4">
+          <p className="text-xs text-muted-foreground font-medium">Devueltos</p>
+          <p className="text-2xl font-bold tabular-nums text-[#0B6E64] mt-1">{returnedCount}</p>
         </Card>
-        <Card className="p-4 bg-destructive/5 border-destructive/20">
-          <p className="text-xs text-destructive font-medium">Perdidos</p>
-          <p className="text-2xl font-bold text-destructive mt-1">{lostCount}</p>
+        <Card className="card-shine p-4">
+          <p className="text-xs text-muted-foreground font-medium">Perdidos</p>
+          <p className="text-2xl font-bold tabular-nums text-red-700 mt-1">{lostCount}</p>
         </Card>
       </div>
 
@@ -350,7 +350,7 @@ export default function LoansPage() {
                       </TableCell>
                       <TableCell className="text-sm">
                         {loan.actual_return_date ? (
-                          <span className="text-emerald-400">
+                          <span className="text-[#0B6E64] font-medium">
                             {new Date(loan.actual_return_date + "T12:00:00").toLocaleDateString("es-CL")}
                           </span>
                         ) : loan.expected_return_date ? (
@@ -374,7 +374,7 @@ export default function LoansPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => setShowReturnModal(loan.id)}
-                              className="text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/10 gap-1.5"
+                              className="text-[#0B6E64] border-[#CBE5E1] hover:bg-[#E6F4F1] gap-1.5"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
                               Retorno
@@ -557,7 +557,7 @@ export default function LoansPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto mb-4 mt-2">
-              <RotateCcw className="w-6 h-6 text-emerald-400" />
+              <RotateCcw className="w-6 h-6 text-[#0B6E64]" />
             </div>
             <DialogTitle className="text-center">Procesar Retorno del Insumo</DialogTitle>
             <DialogDescription className="text-center pt-1">
