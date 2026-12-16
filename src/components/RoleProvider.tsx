@@ -123,11 +123,11 @@ export function RoleGate({
 export function AccessDenied() {
   return (
     <div className="flex flex-col items-center justify-center py-24 gap-4">
-      <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center">
-        <ShieldAlert className="w-8 h-8 text-red-400" />
+      <div className="w-16 h-16 rounded-2xl bg-red-50 border border-red-200 flex items-center justify-center">
+        <ShieldAlert className="w-8 h-8 text-red-600" />
       </div>
-      <h2 className="text-xl font-bold text-white">Acceso denegado</h2>
-      <p className="text-slate-400 text-sm text-center max-w-sm">
+      <h2 className="text-xl font-bold text-foreground">Acceso denegado</h2>
+      <p className="text-muted-foreground text-sm text-center max-w-sm">
         No tienes los permisos necesarios para acceder a esta sección.
         Contacta al administrador de tu organización.
       </p>

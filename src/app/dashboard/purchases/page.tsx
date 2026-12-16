@@ -738,7 +738,7 @@ export default function PurchasesPage() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title="Ver PDF de respaldo"
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-blue-400 hover:bg-blue-500/10 hover:text-blue-300 transition-colors"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#0B6E64] hover:bg-[#E6F4F1] transition-colors"
                               >
                                 <FileText className="w-4 h-4" />
                               </a>
@@ -782,14 +782,14 @@ export default function PurchasesPage() {
                                         href={`/api/purchases/${inv.id}/pdf`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1.5 rounded-md border border-blue-500/30 bg-blue-500/10 px-2.5 py-1 text-xs font-medium text-blue-300 hover:bg-blue-500/20 transition-colors"
+                                        className="inline-flex items-center gap-1.5 rounded-md border border-[#CBE5E1] bg-[#E6F4F1] px-2.5 py-1 text-xs font-medium text-[#0B6E64] hover:bg-[#D5ECE7] transition-colors"
                                       >
                                         <FileText className="w-3.5 h-3.5" />
                                         Ver PDF
                                       </a>
                                       <a
                                         href={`/api/purchases/${inv.id}/pdf?download=1`}
-                                        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/30 px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-white hover:bg-muted/60 transition-colors"
+                                        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-white px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted transition-colors"
                                       >
                                         <Download className="w-3.5 h-3.5" />
                                         Descargar
@@ -872,18 +872,18 @@ export default function PurchasesPage() {
                                                 {item.product_units.map((u) => (
                                                   <span
                                                     key={u.id}
-                                                    className="inline-flex items-center gap-1 rounded-md border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-[11px] font-mono text-blue-300"
+                                                    className="inline-flex items-center gap-1 rounded-md border border-[#CBE5E1] bg-[#E6F4F1] px-2 py-0.5 text-[11px] font-mono text-[#0B6E64]"
                                                   >
                                                     {u.serial_number && (
                                                       <span>S/N: {u.serial_number}</span>
                                                     )}
                                                     {u.lot_number && (
-                                                      <span className="text-slate-400">
+                                                      <span className="text-muted-foreground">
                                                         {u.serial_number ? "· " : ""}Lote: {u.lot_number}
                                                       </span>
                                                     )}
                                                     {u.expiration_date && (
-                                                      <span className="text-amber-300/90">
+                                                      <span className="text-amber-700">
                                                         · Venc: {u.expiration_date}
                                                       </span>
                                                     )}
@@ -987,10 +987,10 @@ export default function PurchasesPage() {
 
           <form onSubmit={handleCreate} className="space-y-6">
             {/* ── Carga automática: PDF o Timbre SII (PDF417) ── */}
-            <div className="rounded-xl border border-dashed border-emerald-500/30 bg-emerald-500/5 p-4 space-y-3">
+            <div className="rounded-xl border border-dashed border-[#A6D3CD] bg-[#F2F9F8] p-4 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-sm font-semibold text-foreground">
                     Carga automática de factura
                   </p>
                   <p className="text-xs text-muted-foreground">
@@ -1005,10 +1005,10 @@ export default function PurchasesPage() {
                     variant="outline"
                     disabled={parsingPdf}
                     onClick={() => pdfInputRef.current?.click()}
-                    className="gap-1.5 border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                    className="gap-1.5 border-[#0B6E64] bg-[#0B6E64] text-white hover:bg-[#095A52] hover:text-white"
                   >
                     {parsingPdf ? (
-                      <span className="w-3.5 h-3.5 border-2 border-emerald-300/30 border-t-emerald-300 rounded-full animate-spin" />
+                      <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     ) : (
                       <FileUp className="w-4 h-4" />
                     )}
@@ -1019,9 +1019,9 @@ export default function PurchasesPage() {
                     size="sm"
                     variant="outline"
                     onClick={() => setShowScanner(true)}
-                    className="gap-1.5 border-blue-500/40 bg-blue-500/10 text-blue-300 hover:bg-blue-500/20"
+                    className="gap-1.5 border-[#CFD9E0] bg-white text-[#0E1A22] hover:bg-[#EEF2F5]"
                   >
-                    <QrCode className="w-4 h-4" />
+                    <QrCode className="w-4 h-4 text-[#0B6E64]" />
                     Leer código SII
                   </Button>
                   <input
@@ -1038,16 +1038,16 @@ export default function PurchasesPage() {
               </div>
 
               {pendingPdfFile && (
-                <div className="flex items-center justify-between gap-2 rounded-lg border border-blue-500/20 bg-blue-500/10 px-3 py-1.5 text-xs text-blue-200">
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs text-sky-900">
                   <span className="flex items-center gap-1.5 truncate">
-                    <Paperclip className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                    <Paperclip className="w-3.5 h-3.5 text-sky-700 shrink-0" />
                     Respaldo PDF adjunto:{" "}
                     <span className="font-mono truncate">{pendingPdfFile.name}</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => setPendingPdfFile(null)}
-                    className="text-blue-300 hover:text-white shrink-0"
+                    className="text-sky-700 hover:text-sky-950 shrink-0"
                     title="Quitar respaldo PDF"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -1056,21 +1056,21 @@ export default function PurchasesPage() {
               )}
 
               {parseNotice && (
-                <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200 space-y-1">
+                <div className="rounded-lg border border-[#CBE5E1] bg-white px-3 py-2 text-xs text-[#0E1A22] space-y-1">
                   <div className="flex items-center gap-2 font-medium">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-[#0B6E64] shrink-0" />
                     <span>{parseNotice.message}</span>
                     {parseNotice.siiTotal ? (
                       <Badge
                         variant="outline"
-                        className="ml-auto border-emerald-400/30 text-emerald-300 text-[10px]"
+                        className="ml-auto border-[#CBE5E1] bg-[#E6F4F1] text-[#0B6E64] text-[10px]"
                       >
                         Total factura: {formatCLP(parseNotice.siiTotal)}
                       </Badge>
                     ) : null}
                   </div>
                   {parseNotice.warnings?.map((w, idx) => (
-                    <p key={idx} className="text-amber-300 pl-6">
+                    <p key={idx} className="text-amber-700 pl-6">
                       • {w}
                     </p>
                   ))}
@@ -1080,7 +1080,7 @@ export default function PurchasesPage() {
 
             {/* ── Datos del proveedor ──────────────────────── */}
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-white/70 uppercase tracking-wide">
+              <h3 className="text-sm font-semibold text-foreground">
                 Datos del proveedor
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1180,7 +1180,7 @@ export default function PurchasesPage() {
             {/* ── Productos comprados ──────────────────────── */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-white/70 uppercase tracking-wide">
+                <h3 className="text-sm font-semibold text-foreground">
                   Productos comprados ({lineItems.length})
                 </h3>
                 <Button
@@ -1333,7 +1333,7 @@ export default function PurchasesPage() {
                             type="button"
                             size="sm"
                             variant="ghost"
-                            className="h-7 px-2 text-xs text-blue-300 hover:text-blue-200 gap-1"
+                            className="h-7 px-2 text-xs text-[#0B6E64] hover:text-[#095A52] hover:bg-[#E6F4F1] gap-1"
                             onClick={() =>
                               updateLineItem(item._id, "showUnits", !item.showUnits)
                             }
@@ -1480,7 +1480,7 @@ export default function PurchasesPage() {
               </div>
             )}
 
-            <div className="flex items-center gap-2 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs">
+            <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F2F9F8] border border-[#CBE5E1] text-[#0B6E64] text-xs">
               <AlertCircle className="w-4 h-4 shrink-0" />
               Al guardar, el stock de cada producto se incrementará automáticamente y
               quedará registrado como movimiento de entrada.
@@ -1528,11 +1528,11 @@ export default function PurchasesPage() {
           <div className="space-y-3 text-sm text-muted-foreground">
             <p>
               ¿Seguro que deseas anular la factura{" "}
-              <span className="font-semibold text-white">
+              <span className="font-semibold text-foreground">
                 {cancelTarget?.invoice_number}
               </span>{" "}
               de{" "}
-              <span className="font-semibold text-white">
+              <span className="font-semibold text-foreground">
                 {cancelTarget?.supplier_name}
               </span>
               ?

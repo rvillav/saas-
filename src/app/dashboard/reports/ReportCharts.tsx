@@ -79,8 +79,8 @@ function CustomTooltip(props: any) {
   };
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-slate-900 border border-slate-700/60 rounded-xl p-3 shadow-2xl min-w-[160px]">
-      <p className="text-white font-semibold mb-2 text-sm">{label}</p>
+    <div className="bg-white border border-[#DCE3E8] rounded-xl p-3 shadow-lg min-w-[160px]">
+      <p className="text-[#0E1A22] font-semibold mb-2 text-sm">{label}</p>
       {payload.map((entry, i) => {
         const val = Array.isArray(entry.value)
           ? Number(entry.value[0] ?? 0)
@@ -91,8 +91,8 @@ function CustomTooltip(props: any) {
               className="w-2 h-2 rounded-full shrink-0"
               style={{ backgroundColor: String(entry.color ?? "") }}
             />
-            <span className="text-slate-400">{entry.name}:</span>
-            <span className="text-white font-medium">{formatCLP(val)}</span>
+            <span className="text-muted-foreground">{entry.name}:</span>
+            <span className="text-[#0E1A22] font-semibold">{formatCLP(val)}</span>
           </div>
         );
       })}
@@ -231,7 +231,7 @@ export function ReportCharts({
       {/* ── Top productos por categoría ──────────────────────────────── */}
       {hasMonthData && (
         <div>
-          <h3 className="text-xs font-semibold text-white/50 uppercase tracking-widest mb-3">
+          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
             Top productos por categoría — {monthLabel} {year}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

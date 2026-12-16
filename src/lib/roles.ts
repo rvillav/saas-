@@ -81,8 +81,8 @@ export const ROLE_LABELS: Record<AppRole, string> = {
  * Role colors for badges.
  */
 export const ROLE_COLORS: Record<AppRole, string> = {
-  SUPER_ADMIN: "bg-red-500/10 text-red-400 border-red-500/20",
-  ADMIN: "bg-violet-500/10 text-violet-400 border-violet-500/20",
-  USER: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-  VIEWER: "bg-slate-500/10 text-slate-400 border-slate-500/20",
+  SUPER_ADMIN: "bg-red-50 text-red-700 border-red-200",
+  ADMIN: "bg-teal-50 text-teal-800 border-teal-200",
+  USER: "bg-sky-50 text-sky-800 border-sky-200",
+  VIEWER: "bg-slate-100 text-slate-700 border-slate-200",
 };

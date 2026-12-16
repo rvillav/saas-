@@ -5,7 +5,7 @@ import { formatCLP, formatCLPCompact } from "@/lib/format";
 
 export type SalesPoint = { label: string; total: number; count: number };
 
-const SERIES_COLOR = "#3b82f6";
+const SERIES_COLOR = "#0B6E64";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function TrendTooltip(props: any) {
@@ -17,10 +17,10 @@ function TrendTooltip(props: any) {
   if (!active || !payload?.length) return null;
   const point = payload[0].payload;
   return (
-    <div className="min-w-[150px] rounded-xl border border-slate-700/60 bg-slate-900 p-3 shadow-2xl">
-      <p className="mb-1 text-sm font-semibold text-white">{label}</p>
-      <p className="text-sm font-medium text-white">{formatCLP(point.total)}</p>
-      <p className="text-xs text-slate-400">
+    <div className="min-w-[150px] rounded-xl border border-[#DCE3E8] bg-white p-3 shadow-lg">
+      <p className="mb-1 text-xs font-semibold text-[#526471]">{label}</p>
+      <p className="text-sm font-bold tabular-nums text-[#0E1A22]">{formatCLP(point.total)}</p>
+      <p className="text-xs text-[#526471]">
         {point.count} venta{point.count !== 1 ? "s" : ""}
       </p>
     </div>
@@ -35,37 +35,37 @@ export function SalesTrendChart({ data }: { data: SalesPoint[] }) {
           <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={SERIES_COLOR} stopOpacity={0.35} />
-                <stop offset="100%" stopColor={SERIES_COLOR} stopOpacity={0} />
+                <stop offset="0%" stopColor={SERIES_COLOR} stopOpacity={0.22} />
+                <stop offset="100%" stopColor={SERIES_COLOR} stopOpacity={0.01} />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} stroke="rgba(148,163,184,0.08)" />
+            <CartesianGrid vertical={false} stroke="#E4EBEF" />
             <XAxis
               dataKey="label"
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "#94a3b8", fontSize: 12 }}
+              tick={{ fill: "#526471", fontSize: 12 }}
               dy={6}
             />
             <YAxis
               width={56}
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "#64748b", fontSize: 11 }}
+              tick={{ fill: "#647885", fontSize: 11 }}
               tickFormatter={(v) => formatCLPCompact(Number(v))}
             />
             <Tooltip
               content={<TrendTooltip />}
-              cursor={{ stroke: "rgba(148,163,184,0.35)", strokeWidth: 1, strokeDasharray: "4 4" }}
+              cursor={{ stroke: "#B5C5CE", strokeWidth: 1, strokeDasharray: "4 4" }}
             />
             <Area
               type="monotone"
               dataKey="total"
               name="Ventas"
               stroke={SERIES_COLOR}
-              strokeWidth={2}
+              strokeWidth={2.25}
               fill="url(#salesFill)"
-              activeDot={{ r: 5, stroke: "#0b0e1c", strokeWidth: 2, fill: SERIES_COLOR }}
+              activeDot={{ r: 5, stroke: "#FFFFFF", strokeWidth: 2, fill: SERIES_COLOR }}
               dot={false}
             />
           </AreaChart>

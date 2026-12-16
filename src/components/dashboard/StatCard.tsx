@@ -2,11 +2,11 @@ import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TONES = {
-  blue: "from-blue-500 to-indigo-600 shadow-blue-500/20",
-  emerald: "from-emerald-500 to-teal-600 shadow-emerald-500/20",
-  violet: "from-violet-500 to-fuchsia-600 shadow-violet-500/20",
-  cyan: "from-cyan-500 to-blue-500 shadow-cyan-500/20",
-  amber: "from-amber-500 to-orange-500 shadow-amber-500/20",
+  blue: "bg-sky-50 text-sky-700 border-sky-200/80",
+  emerald: "bg-[#E6F4F1] text-[#0B6E64] border-[#CBE5E1]",
+  violet: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
+  cyan: "bg-teal-50 text-teal-700 border-teal-200/80",
+  amber: "bg-amber-50 text-amber-700 border-amber-200/80",
 } as const;
 
 type StatCardProps = {
@@ -20,23 +20,38 @@ type StatCardProps = {
   className?: string;
 };
 
-export function StatCard({ label, value, icon: Icon, tone = "blue", hint, change, className }: StatCardProps) {
+export function StatCard({
+  label,
+  value,
+  icon: Icon,
+  tone = "emerald",
+  hint,
+  change,
+  className,
+}: StatCardProps) {
   return (
     <div
       className={cn(
-        "card-shine rounded-xl bg-card p-4 ring-1 ring-foreground/10 backdrop-blur-sm transition-colors hover:bg-accent/40",
+        "card-shine rounded-xl border border-border bg-card p-5 transition-colors duration-150 hover:border-[#C2D0D8]",
         className
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br shadow-md", TONES[tone])}>
-          <Icon className="h-4 w-4 text-white" />
+        <div
+          className={cn(
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border",
+            TONES[tone]
+          )}
+        >
+          <Icon className="h-4 w-4" />
         </div>
       </div>
-      <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight">{value}</p>
+      <p className="mt-2.5 text-2xl font-bold tabular-nums tracking-tight text-foreground">
+        {value}
+      </p>
       {(change !== undefined || hint) && (
-        <div className="mt-1 flex items-center gap-2 text-xs">
+        <div className="mt-1.5 flex items-center gap-2 text-xs">
           {change !== undefined && <ChangeBadge change={change} />}
           {hint && <span className="truncate text-muted-foreground">{hint}</span>}
         </div>
@@ -57,8 +72,13 @@ function ChangeBadge({ change }: { change: number | null }) {
   }
   const up = rounded > 0;
   return (
-    <span className={cn("flex items-center gap-0.5 font-medium", up ? "text-emerald-400" : "text-red-400")}>
-      {up ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
+    <span
+      className={cn(
+        "flex items-center gap-0.5 font-semibold",
+        up ? "text-[#0B6E64]" : "text-red-700"
+      )}
+    >
+      {up ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
       {up ? "+" : ""}
       {rounded}%
     </span>

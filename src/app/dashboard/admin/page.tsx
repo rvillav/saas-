@@ -458,21 +458,21 @@ export default function AdminPage() {
           />
 
           {/* Modal */}
-          <div className="relative w-full max-w-md bg-slate-900 border border-white/10 rounded-2xl shadow-2xl p-6 z-10">
+          <div className="relative w-full max-w-md bg-white border border-[#DCE3E8] rounded-2xl shadow-2xl p-6 z-10">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-blue-400" />
-                Invitar Usuario
+              <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+                <UserPlus className="w-5 h-5 text-[#0B6E64]" />
+                Invitar usuario
               </h2>
               <button
                 onClick={() => !inviting && setShowInvite(false)}
-                className="text-slate-400 hover:text-white transition-colors"
+                className="text-muted-foreground hover:text-foreground transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-slate-400 text-sm mb-6">
+            <p className="text-muted-foreground text-sm mb-6">
               El usuario recibirá un correo electrónico con un enlace para
               establecer su contraseña y acceder a la plataforma.
             </p>
@@ -481,12 +481,12 @@ export default function AdminPage() {
               <div>
                 <label
                   htmlFor="invite-name"
-                  className="block text-sm font-medium text-slate-300 mb-1.5"
+                  className="block text-sm font-medium text-foreground mb-1.5"
                 >
                   Nombre completo
                 </label>
                 <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <input
                     id="invite-name"
                     type="text"
@@ -498,7 +498,7 @@ export default function AdminPage() {
                       setInviteForm({ ...inviteForm, full_name: e.target.value })
                     }
                     placeholder="Juan Pérez"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all text-sm"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white border border-input text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-primary transition-colors text-sm"
                   />
                 </div>
               </div>
@@ -506,12 +506,12 @@ export default function AdminPage() {
               <div>
                 <label
                   htmlFor="invite-email"
-                  className="block text-sm font-medium text-slate-300 mb-1.5"
+                  className="block text-sm font-medium text-foreground mb-1.5"
                 >
                   Correo electrónico
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <input
                     id="invite-email"
                     type="email"
@@ -521,7 +521,7 @@ export default function AdminPage() {
                       setInviteForm({ ...inviteForm, email: e.target.value })
                     }
                     placeholder="usuario@email.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all text-sm"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white border border-input text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-primary transition-colors text-sm"
                   />
                 </div>
               </div>
@@ -529,7 +529,7 @@ export default function AdminPage() {
               <div>
                 <label
                   htmlFor="invite-role"
-                  className="block text-sm font-medium text-slate-300 mb-1.5"
+                  className="block text-sm font-medium text-foreground mb-1.5"
                 >
                   Rol asignado
                 </label>
@@ -539,7 +539,7 @@ export default function AdminPage() {
                     setInviteForm({ ...inviteForm, role: val as AppRole })
                   }
                 >
-                  <SelectTrigger className="bg-white/5 border-white/10 text-white">
+                  <SelectTrigger className="bg-white border-input text-foreground">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -566,14 +566,14 @@ export default function AdminPage() {
                   type="button"
                   onClick={() => !inviting && setShowInvite(false)}
                   disabled={inviting}
-                  className="flex-1 py-2.5 rounded-xl border border-white/10 text-slate-400 hover:bg-white/5 hover:text-white transition-all text-sm font-medium disabled:opacity-50"
+                  className="flex-1 py-2.5 rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors text-sm font-medium disabled:opacity-50"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={inviting}
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold hover:from-blue-500 hover:to-indigo-500 transition-all shadow-lg shadow-blue-500/25 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#0B6E64] text-white font-semibold hover:bg-[#095A52] transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {inviting ? (
                     <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

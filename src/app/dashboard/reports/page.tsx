@@ -189,12 +189,12 @@ export default async function ReportsPage({
       {/* ── Resumen mensual por categoría ──────────────────────────────── */}
       <div>
         <div className="flex items-baseline justify-between mb-4">
-          <h2 className="text-base font-semibold text-white/80">
-            Resumen mensual — {MONTH_LABELS[month - 1]} {year}
+          <h2 className="text-base font-semibold text-foreground">
+            Resumen mensual · {MONTH_LABELS[month - 1]} {year}
           </h2>
           <span className="text-sm text-muted-foreground">
             Total:{" "}
-            <span className="text-white font-semibold">{formatCLP(monthlyTotal)}</span>
+            <span className="text-foreground font-semibold">{formatCLP(monthlyTotal)}</span>
           </span>
         </div>
 
@@ -250,7 +250,7 @@ export default async function ReportsPage({
                           >
                             {p.name}
                           </span>
-                          <span className="text-xs font-medium text-white/80 shrink-0">
+                          <span className="text-xs font-medium text-foreground shrink-0">
                             {formatCLP(p.revenue)}
                           </span>
                         </div>
@@ -295,7 +295,7 @@ export default async function ReportsPage({
                       {c.label}
                     </th>
                   ))}
-                  <th className="text-right px-5 py-3 font-semibold text-white">
+                  <th className="text-right px-5 py-3 font-semibold text-foreground">
                     Total
                   </th>
                 </tr>
@@ -306,21 +306,21 @@ export default async function ReportsPage({
                   return (
                     <tr
                       key={row.month}
-                      className={`border-b border-border/20 transition-colors ${
+                      className={`border-b border-border/50 transition-colors ${
                         isCurrentMonth
-                          ? "bg-blue-500/5"
-                          : "hover:bg-white/[0.03]"
+                          ? "bg-[#E6F4F1]/60"
+                          : "hover:bg-muted/40"
                       }`}
                     >
                       <td
                         className={`px-5 py-3 font-medium ${
-                          isCurrentMonth ? "text-blue-400" : "text-white/70"
+                          isCurrentMonth ? "text-[#0B6E64] font-semibold" : "text-foreground"
                         }`}
                       >
                         {row.label}
                         {isCurrentMonth && (
-                          <span className="ml-2 text-xs text-blue-400/60">
-                            ← actual
+                          <span className="ml-2 text-xs text-[#0B6E64]/80">
+                            actual
                           </span>
                         )}
                       </td>
@@ -335,7 +335,7 @@ export default async function ReportsPage({
                           </td>
                         );
                       })}
-                      <td className="text-right px-5 py-3 font-semibold text-white tabular-nums">
+                      <td className="text-right px-5 py-3 font-semibold text-foreground tabular-nums">
                         {row.total > 0 ? formatCLP(row.total) : "—"}
                       </td>
                     </tr>
@@ -343,8 +343,8 @@ export default async function ReportsPage({
                 })}
               </tbody>
               <tfoot>
-                <tr className="border-t border-border bg-white/[0.04]">
-                  <td className="px-5 py-3 font-bold text-white">
+                <tr className="border-t border-border bg-muted/40">
+                  <td className="px-5 py-3 font-bold text-foreground">
                     Total {year}
                   </td>
                   {CATEGORIES_DB.map((c) => (
@@ -358,7 +358,7 @@ export default async function ReportsPage({
                         : "—"}
                     </td>
                   ))}
-                  <td className="text-right px-5 py-3 font-bold text-white tabular-nums">
+                  <td className="text-right px-5 py-3 font-bold text-foreground tabular-nums">
                     {formatCLP(annualTotals.total)}
                   </td>
                 </tr>

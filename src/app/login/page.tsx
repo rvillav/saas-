@@ -2,12 +2,7 @@
 
 import { login } from "@/app/actions/auth";
 import { useActionState } from "react";
-import {
-  LogIn,
-  Mail,
-  Lock,
-  ArrowRight,
-} from "lucide-react";
+import { LogIn, Mail, Lock, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { CosmicBackground } from "@/components/CosmicBackground";
@@ -22,48 +17,51 @@ export default function LoginPage() {
   );
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#05060f] p-4 relative overflow-hidden">
+    <div className="relative flex min-h-screen items-center justify-center bg-[#F6F8FA] p-4">
       <CosmicBackground />
 
-      <div className="relative w-full max-w-md z-10">
-        <Link href="/" className="flex justify-center mb-8" aria-label="Volver al inicio">
+      <div className="relative z-10 w-full max-w-md">
+        <Link
+          href="/"
+          className="mb-8 flex justify-center"
+          aria-label="Volver al inicio"
+        >
           <Logo size="lg" />
         </Link>
 
-        {/* Card */}
-        <div className="bg-card backdrop-blur-xl border border-border rounded-2xl p-8 shadow-2xl card-shine">
-          <div className="text-center mb-8">
-            <h1 className="text-2xl font-bold text-white mb-2">
+        <div className="rounded-2xl border border-[#DCE3E8] bg-white p-8 shadow-[0_12px_36px_-16px_rgba(14,26,34,0.12)]">
+          <div className="mb-7 text-center">
+            <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#0E1A22]">
               Bienvenido de vuelta
             </h1>
-            <p className="text-slate-400 text-sm">
-              Ingresa a tu cuenta para gestionar tus recursos
+            <p className="mt-1.5 text-sm text-[#4E616E]">
+              Ingresa a tu cuenta para gestionar tu operación
             </p>
           </div>
 
           {state?.error && (
-            <div className="mb-6 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-300 text-sm text-center">
+            <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-3 text-center text-sm text-red-700">
               {state.error}
             </div>
           )}
 
-          <form action={formAction} className="space-y-5">
+          <form action={formAction} className="space-y-4">
             <div>
               <label
                 htmlFor="email"
-                className="block text-sm font-medium text-slate-300 mb-1.5"
+                className="mb-1.5 block text-sm font-medium text-[#1E313D]"
               >
                 Correo electrónico
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+                <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#647885]" />
                 <input
                   id="email"
                   name="email"
                   type="email"
                   required
-                  placeholder="tu@email.com"
-                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all"
+                  placeholder="tu@empresa.cl"
+                  className="w-full rounded-lg border border-[#CFD9E0] bg-white py-2.5 pl-10 pr-4 text-sm text-[#0E1A22] placeholder:text-[#7A8E9B] transition-colors duration-150 focus:border-[#0B6E64] focus:outline-none focus:ring-2 focus:ring-[#0B6E64]/20"
                 />
               </div>
             </div>
@@ -71,19 +69,19 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="password"
-                className="block text-sm font-medium text-slate-300 mb-1.5"
+                className="mb-1.5 block text-sm font-medium text-[#1E313D]"
               >
                 Contraseña
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+                <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#647885]" />
                 <input
                   id="password"
                   name="password"
                   type="password"
                   required
                   placeholder="••••••••"
-                  className="w-full pl-11 pr-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all"
+                  className="w-full rounded-lg border border-[#CFD9E0] bg-white py-2.5 pl-10 pr-4 text-sm text-[#0E1A22] placeholder:text-[#7A8E9B] transition-colors duration-150 focus:border-[#0B6E64] focus:outline-none focus:ring-2 focus:ring-[#0B6E64]/20"
                 />
               </div>
             </div>
@@ -91,27 +89,30 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={pending}
-              className="group w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold hover:from-blue-500 hover:to-indigo-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-blue-500/25"
+              className="group mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-[#0B6E64] px-4 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#095A52] focus:outline-none focus:ring-2 focus:ring-[#0B6E64]/30 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {pending ? (
-                <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
               ) : (
                 <>
-                  <LogIn className="w-5 h-5" />
-                  Iniciar Sesión
-                  <ArrowRight className="w-4 h-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                  <LogIn className="h-4 w-4" />
+                  Iniciar sesión
+                  <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
                 </>
               )}
             </button>
           </form>
 
-          <div className="mt-6 text-center">
-            <p className="text-slate-500 text-xs">
+          <div className="mt-6 border-t border-[#E8EEF1] pt-5 text-center">
+            <p className="text-xs text-[#647885]">
               El acceso es por invitación de tu administrador.
             </p>
-            <p className="text-slate-400 text-sm mt-3">
+            <p className="mt-2.5 text-sm text-[#4E616E]">
               ¿Tu empresa aún no usa MedStock?{" "}
-              <Link href="/#demo" className="font-medium text-blue-400 hover:text-blue-300">
+              <Link
+                href="/#demo"
+                className="font-semibold text-[#0B6E64] hover:underline"
+              >
                 Solicita una demo
               </Link>
             </p>

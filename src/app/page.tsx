@@ -3,22 +3,16 @@ import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
-  Building2,
   ClipboardList,
   FileSpreadsheet,
-  FileText,
   History,
   KeyRound,
   LineChart,
   Lock,
-  PackageSearch,
-  Receipt,
   ShieldCheck,
-  Smartphone,
   Users,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { CosmicBackground } from "@/components/CosmicBackground";
 import { Logo } from "@/components/brand/Logo";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { HeroMockup } from "@/components/marketing/HeroMockup";
@@ -26,16 +20,10 @@ import { ModulesSection } from "@/components/marketing/ModulesSection";
 import { DemoRequestForm } from "@/components/marketing/DemoRequestForm";
 
 export const metadata: Metadata = {
-  title: { absolute: "MedStock — Software de inventario, ventas y arriendos para empresas médicas" },
+  title: {
+    absolute: "MedStock · Software de inventario, ventas y arriendos para empresas médicas",
+  },
 };
-
-const TRUST = [
-  { icon: Receipt, label: "IVA 19% calculado" },
-  { icon: BadgeCheck, label: "Montos en pesos chilenos" },
-  { icon: Building2, label: "RUT de clientes y proveedores" },
-  { icon: FileText, label: "PDF con tu marca" },
-  { icon: Smartphone, label: "Funciona en computador y celular" },
-];
 
 const PAINS = [
   {
@@ -46,35 +34,35 @@ const PAINS = [
   {
     icon: KeyRound,
     title: "Equipos arrendados sin seguimiento",
-    text: "¿Cuántos CPAP tienes afuera, quién los tiene y cuándo vuelven? La respuesta está en un cuaderno o en la memoria de alguien.",
+    text: "Cuántos CPAP tienes afuera, qué número de serie tiene cada paciente y cuándo vuelven no debería vivir en un cuaderno.",
   },
   {
     icon: ClipboardList,
     title: "Cotizaciones armadas a mano",
-    text: "Copiar precios, calcular el IVA y darle formato a cada cotización le quita tiempo a tu equipo y abre espacio a errores.",
+    text: "Copiar precios, calcular el IVA y dar formato a cada cotización quita tiempo a tu equipo y abre espacio a errores.",
   },
   {
     icon: LineChart,
     title: "A fin de mes no sabes qué se vendió más",
-    text: "Sin datos por categoría es difícil decidir qué reponer, qué promocionar y dónde se va el margen.",
+    text: "Sin datos por categoría es difícil decidir qué reponer, qué promocionar y dónde está el margen real.",
   },
 ];
 
 const STEPS = [
   {
-    n: "01",
+    step: "Paso 1",
     title: "Agenda una demo",
-    text: "Te mostramos MedStock con un caso real de tu rubro y resolvemos tus dudas en una videollamada.",
+    text: "Te mostramos MedStock con un caso real de tu rubro y resolvemos tus dudas en una videollamada de 30 minutos.",
   },
   {
-    n: "02",
+    step: "Paso 2",
     title: "Creamos tu organización",
     text: "Configuramos los datos de tu empresa e invitamos a tu equipo con el rol que corresponde a cada persona.",
   },
   {
-    n: "03",
-    title: "Ingresas tu primera compra",
-    text: "Registra una factura de proveedor y tu bodega queda cargada. Desde ahí, cada venta y arriendo mueve el stock.",
+    step: "Paso 3",
+    title: "Cargas tu primera factura",
+    text: "Sube el PDF de tu proveedor y tu bodega queda cargada con precios y series. Desde ahí, cada venta y arriendo mueve el stock.",
   },
 ];
 
@@ -82,22 +70,22 @@ const SECURITY = [
   {
     icon: Lock,
     title: "Datos aislados por empresa",
-    text: "Cada organización solo ve su propia información. La separación se aplica en la base de datos, no solo en la pantalla.",
+    text: "Cada organización solo ve su propia información. La separación se aplica directamente en la base de datos.",
   },
   {
     icon: Users,
-    title: "Roles y permisos",
-    text: "Administrador, Usuario o Solo lectura. Las acciones sensibles, como anular facturas o eliminar arriendos, quedan reservadas a administradores.",
+    title: "Roles y permisos claros",
+    text: "Administrador, Usuario o Solo lectura. Las acciones sensibles quedan reservadas a administradores.",
   },
   {
     icon: History,
-    title: "Trazabilidad del stock",
-    text: "Cada entrada y salida de bodega queda registrada como movimiento, con su origen: compra, venta, arriendo o préstamo.",
+    title: "Trazabilidad completa del stock",
+    text: "Cada entrada y salida queda registrada con su origen: compra, venta, arriendo o préstamo.",
   },
   {
     icon: ShieldCheck,
-    title: "Conexión cifrada",
-    text: "Toda la comunicación viaja por HTTPS y el acceso es con usuario y contraseña personal.",
+    title: "Respaldo cifrado en la nube",
+    text: "Comunicación por HTTPS, acceso personal y respaldo privado de tus facturas PDF.",
   },
 ];
 
@@ -108,15 +96,15 @@ const FAQ = [
   },
   {
     q: "¿Reemplaza mi sistema de facturación electrónica del SII?",
-    a: "No. MedStock no emite boletas ni facturas electrónicas. Registra tus compras, ventas y arriendos para controlar stock, caja y resultados; la emisión tributaria sigue en tu sistema actual.",
+    a: "No. MedStock controla tus compras, bodega, series, ventas, arriendos y caja; la emisión tributaria ante el SII sigue en tu sistema actual.",
   },
   {
     q: "Mis productos no son solo CPAP. ¿Me sirve?",
-    a: "Sí. El inventario se organiza por marca y por categoría (mascarillas, equipos CPAP, tubos calefaccionados y otros), por lo que funciona para cualquier insumo o equipo que compres, vendas o arriendes.",
+    a: "Sí. El inventario se organiza por marca y por categoría (mascarillas, equipos CPAP, tubos calefaccionados y otros), por lo que sirve para cualquier insumo o equipo médico.",
   },
   {
     q: "¿Los documentos salen con los datos de mi empresa?",
-    a: "Sí. Cotizaciones y contratos de arriendo se generan en PDF con el nombre, RUT, dirección y datos de contacto de tu organización.",
+    a: "Sí. Cotizaciones y contratos de arriendo se generan en PDF con el nombre, RUT, dirección y contacto de tu organización.",
   },
   {
     q: "¿Puede usarlo todo mi equipo?",
@@ -135,202 +123,180 @@ export default async function Home() {
   } = await supabase.auth.getUser();
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#05060f] text-slate-200">
-      <CosmicBackground />
+    <div className="min-h-screen overflow-x-hidden bg-[#F6F8FA] text-[#0E1A22]">
+      {/* Superficie superior continua desde y=0 detrás del header sin bordes */}
+      <div
+        className="relative"
+        style={{
+          background:
+            "linear-gradient(180deg, #EAF3F1 0%, #F6F8FA 48%, #F6F8FA 100%)",
+        }}
+      >
+        <div className="pointer-events-none absolute inset-0 bg-clinical-grid opacity-50" aria-hidden="true" />
+        <div className="relative z-10">
+          <SiteHeader isLoggedIn={Boolean(user)} />
 
-      <div className="relative z-10">
-        <SiteHeader isLoggedIn={Boolean(user)} />
-
-        <main>
-          {/* ── Hero ─────────────────────────────────────────────── */}
-          <section className="mx-auto grid max-w-6xl items-center gap-14 px-4 pb-20 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-[1.05fr_1fr] lg:pb-28">
-            <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 text-xs font-medium text-blue-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
-                Para distribuidores y tiendas de insumos médicos en Chile
-              </p>
-              <h1 className="mt-6 text-4xl font-bold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">
-                Deja de cuadrar tu stock de equipos médicos en{" "}
-                <span className="bg-gradient-to-r from-blue-400 via-cyan-300 to-indigo-300 bg-clip-text text-transparent">
-                  planillas
-                </span>
-              </h1>
-              <p className="mt-6 max-w-xl text-lg text-slate-400">
-                MedStock une compras, bodega, ventas, cotizaciones, arriendos y caja en una sola plataforma. El stock se
-                actualiza solo con cada operación y tus documentos salen en PDF con la marca de tu empresa.
-              </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <a
-                  href="#demo"
-                  className="group inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-3.5 font-semibold text-white shadow-lg shadow-blue-500/25 transition-all hover:from-blue-500 hover:to-indigo-500"
-                >
-                  Solicitar una demo
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </a>
-                <a
-                  href="#modulos"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-6 py-3.5 font-semibold text-white transition-colors hover:bg-white/10"
-                >
-                  <PackageSearch className="h-4 w-4" />
-                  Ver qué incluye
-                </a>
-              </div>
-              <p className="mt-5 text-sm text-slate-500">Sin instalación · Demo guiada de 30 minutos · Sin compromiso</p>
+          {/* ── Hero monumental centrado + stage interactivo ───────── */}
+          <section className="mx-auto max-w-6xl px-4 pb-20 pt-14 text-center sm:px-6 sm:pt-20 lg:pb-24">
+            <h1 className="mx-auto max-w-4xl text-[clamp(2.5rem,5.8vw,4.75rem)] font-extrabold leading-[1.02] tracking-[-0.035em] text-[#0E1A22]">
+              Controla tus equipos médicos sin depender de{" "}
+              <span className="text-[#0B6E64]">planillas</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-[#4E616E] sm:text-lg">
+              Compras con lectura de PDF, bodega con números de serie, ventas, cotizaciones, arriendos y caja en una sola
+              plataforma hecha para empresas médicas en Chile.
+            </p>
+            <div className="mt-8 flex justify-center">
+              <a
+                href="#demo"
+                className="group inline-flex items-center justify-center gap-2 rounded-lg bg-[#0B6E64] px-6 py-3.5 text-base font-semibold text-white transition-colors duration-150 hover:bg-[#095A52]"
+              >
+                Solicitar una demo
+                <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+              </a>
             </div>
 
-            <HeroMockup />
+            <div className="mt-14 sm:mt-16">
+              <HeroMockup />
+            </div>
           </section>
+        </div>
+      </div>
 
-          {/* ── Hecho para Chile ─────────────────────────────────── */}
-          <section className="border-y border-white/5 bg-white/[0.015]">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-10 gap-y-4 px-4 py-6 sm:px-6">
-              {TRUST.map((t) => (
-                <span key={t.label} className="flex items-center gap-2 text-sm text-slate-400">
-                  <t.icon className="h-4 w-4 text-cyan-400" />
-                  {t.label}
-                </span>
+      <main>
+        {/* ── Problema ─────────────────────────────────────────────── */}
+        <section className="border-t border-[#E2E9EE] py-20 sm:py-28">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <h2 className="max-w-2xl text-3xl font-bold tracking-[-0.025em] text-[#0E1A22] sm:text-4xl">
+              Vender y arrendar equipos médicos no debería depender de una hoja de cálculo
+            </h2>
+            <div className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2">
+              {PAINS.map((p) => (
+                <div key={p.title} className="border-t border-[#D7E0E6] pt-6">
+                  <p.icon className="h-5 w-5 text-[#0B6E64]" />
+                  <h3 className="mt-4 text-lg font-semibold text-[#0E1A22]">{p.title}</h3>
+                  <p className="mt-2 max-w-[58ch] text-base leading-relaxed text-[#4E616E]">
+                    {p.text}
+                  </p>
+                </div>
               ))}
             </div>
-          </section>
-
-          {/* ── Problema ─────────────────────────────────────────── */}
-          <section className="py-20 sm:py-28">
-            <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              <div className="max-w-2xl">
-                <p className="text-sm font-semibold uppercase tracking-widest text-amber-400">¿Te suena familiar?</p>
-                <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                  Vender y arrendar equipos médicos no debería depender de una planilla
-                </h2>
-              </div>
-              <div className="mt-12 grid gap-5 sm:grid-cols-2">
-                {PAINS.map((p) => (
-                  <div key={p.title} className="rounded-2xl border border-white/5 bg-white/[0.02] p-6">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
-                      <p.icon className="h-5 w-5" />
-                    </div>
-                    <h3 className="mt-4 font-semibold text-white">{p.title}</h3>
-                    <p className="mt-2 text-sm text-slate-400">{p.text}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          <ModulesSection />
-
-          {/* ── Cómo funciona ────────────────────────────────────── */}
-          <section id="como-funciona" className="scroll-mt-20 py-20 sm:py-28">
-            <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              <div className="mx-auto max-w-2xl text-center">
-                <p className="text-sm font-semibold uppercase tracking-widest text-blue-400">Cómo funciona</p>
-                <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                  De la demo a operar, en tres pasos
-                </h2>
-              </div>
-              <div className="relative mt-14 grid gap-6 md:grid-cols-3">
-                <div className="absolute left-0 right-0 top-8 hidden h-px bg-gradient-to-r from-transparent via-blue-500/30 to-transparent md:block" />
-                {STEPS.map((s) => (
-                  <div key={s.n} className="relative rounded-2xl border border-white/5 bg-[#080a17]/80 p-6 backdrop-blur-sm">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-sm font-bold text-white shadow-lg shadow-blue-500/25">
-                      {s.n}
-                    </span>
-                    <h3 className="mt-5 text-lg font-semibold text-white">{s.title}</h3>
-                    <p className="mt-2 text-sm text-slate-400">{s.text}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* ── Seguridad ────────────────────────────────────────── */}
-          <section id="seguridad" className="scroll-mt-20 py-20 sm:py-28">
-            <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.4fr]">
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">Seguridad</p>
-                <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                  La información de tu empresa, protegida y solo para tu equipo
-                </h2>
-                <p className="mt-4 text-slate-400">
-                  Precios, clientes y márgenes son información sensible. MedStock está construido para que cada empresa
-                  opere en su propio espacio, con permisos claros para cada persona.
-                </p>
-              </div>
-              <div className="grid gap-5 sm:grid-cols-2">
-                {SECURITY.map((s) => (
-                  <div key={s.title} className="rounded-2xl border border-white/5 bg-white/[0.02] p-6">
-                    <s.icon className="h-5 w-5 text-emerald-400" />
-                    <h3 className="mt-4 font-semibold text-white">{s.title}</h3>
-                    <p className="mt-2 text-sm text-slate-400">{s.text}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* ── FAQ ──────────────────────────────────────────────── */}
-          <section id="preguntas" className="scroll-mt-20 py-20 sm:py-28">
-            <div className="mx-auto max-w-3xl px-4 sm:px-6">
-              <h2 className="text-center text-3xl font-bold tracking-tight text-white sm:text-4xl">Preguntas frecuentes</h2>
-              <div className="mt-10 divide-y divide-white/5 rounded-2xl border border-white/5 bg-white/[0.02]">
-                {FAQ.map((f) => (
-                  <details key={f.q} className="group px-6 py-5">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-white [&::-webkit-details-marker]:hidden">
-                      {f.q}
-                      <span className="text-xl leading-none text-slate-500 transition-transform group-open:rotate-45">+</span>
-                    </summary>
-                    <p className="mt-3 text-sm leading-relaxed text-slate-400">{f.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* ── CTA final + formulario ───────────────────────────── */}
-          <section id="demo" className="scroll-mt-20 pb-24 pt-8 sm:pb-32">
-            <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-blue-950/60 via-[#0a0d1c]/90 to-indigo-950/60 p-6 shadow-2xl sm:p-12">
-                <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl" />
-                <div className="relative grid gap-10 lg:grid-cols-2">
-                  <div>
-                    <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                      Mira tu operación funcionando en MedStock
-                    </h2>
-                    <p className="mt-4 text-slate-300">
-                      En 30 minutos te mostramos cómo se verían tus compras, tu bodega y tus arriendos dentro de la
-                      plataforma. Tú eliges el horario.
-                    </p>
-                    <ul className="mt-8 space-y-4 text-sm text-slate-300">
-                      {[
-                        "Demo con ejemplos de tu rubro, no una presentación genérica",
-                        "Respondemos tus dudas sobre migración desde planillas",
-                        "Propuesta según el tamaño de tu equipo",
-                      ].map((item) => (
-                        <li key={item} className="flex items-start gap-3">
-                          <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-cyan-400" />
-                          {item}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="rounded-2xl border border-white/10 bg-[#05060f]/70 p-6 backdrop-blur-xl sm:p-8">
-                    <DemoRequestForm />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        </main>
-
-        <footer className="border-t border-white/5">
-          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 pb-[calc(2rem_+_env(safe-area-inset-bottom))] sm:flex-row sm:px-6">
-            <Logo size="sm" />
-            <p className="text-sm text-slate-500">© {new Date().getFullYear()} MedStock · Gestión para empresas médicas</p>
-            <Link href={user ? "/dashboard" : "/login"} className="text-sm text-slate-400 hover:text-white">
-              {user ? "Ir al panel" : "Ingresar"}
-            </Link>
           </div>
-        </footer>
-      </div>
+        </section>
+
+        <ModulesSection />
+
+        {/* ── Cómo funciona ────────────────────────────────────────── */}
+        <section id="como-funciona" className="scroll-mt-20 border-t border-[#E2E9EE] bg-[#F6F8FA] py-20 sm:py-28">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <h2 className="max-w-xl text-3xl font-bold tracking-[-0.025em] text-[#0E1A22] sm:text-4xl">
+              De la demo a operar tu bodega en tres pasos
+            </h2>
+            <div className="mt-12 grid gap-8 md:grid-cols-3">
+              {STEPS.map((s) => (
+                <div key={s.step} className="rounded-2xl border border-[#DCE3E8] bg-white p-6">
+                  <p className="text-sm font-semibold text-[#0B6E64]">{s.step}</p>
+                  <h3 className="mt-3 text-lg font-bold text-[#0E1A22]">{s.title}</h3>
+                  <p className="mt-2 text-base leading-relaxed text-[#4E616E]">{s.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── Seguridad ────────────────────────────────────────────── */}
+        <section id="seguridad" className="scroll-mt-20 border-t border-[#E2E9EE] bg-white py-20 sm:py-28">
+          <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.4fr]">
+            <div>
+              <h2 className="text-3xl font-bold tracking-[-0.025em] text-[#0E1A22] sm:text-4xl">
+                La información de tu empresa, protegida y solo para tu equipo
+              </h2>
+              <p className="mt-4 max-w-[52ch] text-base leading-relaxed text-[#4E616E]">
+                Precios, clientes y márgenes son información sensible. MedStock aísla cada organización en su propio
+                espacio con permisos claros por persona.
+              </p>
+            </div>
+            <div className="grid gap-8 sm:grid-cols-2">
+              {SECURITY.map((s) => (
+                <div key={s.title} className="border-t border-[#DCE3E8] pt-5">
+                  <s.icon className="h-5 w-5 text-[#0B6E64]" />
+                  <h3 className="mt-3 text-base font-semibold text-[#0E1A22]">{s.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#4E616E]">{s.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── FAQ ──────────────────────────────────────────────────── */}
+        <section id="preguntas" className="scroll-mt-20 border-t border-[#E2E9EE] bg-[#F6F8FA] py-20 sm:py-28">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6">
+            <h2 className="text-3xl font-bold tracking-[-0.025em] text-[#0E1A22] sm:text-4xl">
+              Preguntas frecuentes
+            </h2>
+            <div className="mt-10 divide-y divide-[#DCE3E8] border-y border-[#DCE3E8]">
+              {FAQ.map((f) => (
+                <details key={f.q} className="group py-5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-[#0E1A22] [&::-webkit-details-marker]:hidden">
+                    {f.q}
+                    <span className="text-xl leading-none text-[#0B6E64] transition-transform duration-150 group-open:rotate-45">
+                      +
+                    </span>
+                  </summary>
+                  <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-[#4E616E]">
+                    {f.a}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── CTA final + formulario (bloque de alto contraste teal profundo) */}
+        <section id="demo" className="scroll-mt-20 bg-[#0A3D38] py-20 text-white sm:py-28">
+          <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:items-center">
+            <div>
+              <h2 className="text-3xl font-bold tracking-[-0.025em] text-white sm:text-4xl">
+                Mira tu operación funcionando en MedStock
+              </h2>
+              <p className="mt-4 max-w-[52ch] text-base leading-relaxed text-[#CBE5E1]">
+                En 30 minutos te mostramos cómo se verían tus facturas, tu bodega con series y tus arriendos dentro de
+                la plataforma.
+              </p>
+              <ul className="mt-8 space-y-4 text-base text-[#E6F4F1]">
+                {[
+                  "Demo con ejemplos reales de equipamiento e insumos médicos",
+                  "Revisión de cómo migrar tus productos desde planillas",
+                  "Propuesta según el tamaño de tu equipo",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-3">
+                    <BadgeCheck className="mt-1 h-5 w-5 shrink-0 text-[#5CE0D2]" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-2xl bg-white p-6 text-[#0E1A22] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)] sm:p-8">
+              <DemoRequestForm />
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-[#DCE3E8] bg-white">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 pb-[calc(2rem_+_env(safe-area-inset-bottom))] sm:flex-row sm:px-6">
+          <Logo size="sm" />
+          <p className="text-sm text-[#526471]">
+            © {new Date().getFullYear()} MedStock · Gestión para empresas médicas en Chile
+          </p>
+          <Link
+            href={user ? "/dashboard" : "/login"}
+            className="text-sm font-semibold text-[#0B6E64] hover:underline"
+          >
+            {user ? "Ir al panel" : "Ingresar"}
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }

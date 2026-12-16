@@ -551,7 +551,7 @@ export default function ProductsPage() {
                             <button
                               type="button"
                               onClick={() => setUnitsModalProduct(product)}
-                              className="mt-1 inline-flex items-center gap-1 rounded-md border border-blue-500/20 bg-blue-500/10 px-1.5 py-0.5 text-[11px] font-medium text-blue-300 hover:bg-blue-500/20 transition-colors"
+                              className="mt-1 inline-flex items-center gap-1 rounded-md border border-[#CBE5E1] bg-[#E6F4F1] px-1.5 py-0.5 text-[11px] font-medium text-[#0B6E64] hover:bg-[#D5ECE7] transition-colors"
                             >
                               <Hash className="w-3 h-3" />
                               {activeUnits.length}{" "}
@@ -716,7 +716,7 @@ export default function ProductsPage() {
                                       <button
                                         type="button"
                                         onClick={() => setUnitsModalProduct(product)}
-                                        className="mt-1 inline-flex items-center gap-1 rounded-md border border-blue-500/20 bg-blue-500/10 px-1.5 py-0.5 text-[11px] font-medium text-blue-300 hover:bg-blue-500/20 transition-colors"
+                                        className="mt-1 inline-flex items-center gap-1 rounded-md border border-[#CBE5E1] bg-[#E6F4F1] px-1.5 py-0.5 text-[11px] font-medium text-[#0B6E64] hover:bg-[#D5ECE7] transition-colors"
                                       >
                                         <Hash className="w-3 h-3" />
                                         {activeUnits.length}{" "}
@@ -985,7 +985,7 @@ export default function ProductsPage() {
                     .filter((u) => u.status !== "CANCELLED")
                     .map((u) => (
                       <TableRow key={u.id}>
-                        <TableCell className="font-mono text-xs font-medium text-blue-300">
+                        <TableCell className="font-mono text-xs font-semibold text-[#0B6E64]">
                           {u.serial_number || "—"}
                         </TableCell>
                         <TableCell className="font-mono text-xs text-muted-foreground">
@@ -1005,7 +1005,7 @@ export default function ProductsPage() {
                         <TableCell>
                           <Badge
                             variant="outline"
-                            className="text-[10px] border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                            className="text-[10px] border-[#CBE5E1] bg-[#E6F4F1] text-[#0B6E64]"
                           >
                             {u.status === "IN_STOCK" ? "En bodega" : u.status}
                           </Badge>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
@@ -15,32 +15,51 @@ const LINKS = [
 
 export function SiteHeader({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/5 bg-[#05060f]/70 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+    <header
+      className={cn(
+        "sticky top-0 z-50 pt-[env(safe-area-inset-top)] transition-colors duration-200",
+        scrolled
+          ? "border-b border-[#DCE3E8] bg-white/90 backdrop-blur-md"
+          : "border-b border-transparent bg-transparent"
+      )}
+    >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/" aria-label="MedStock, inicio">
-          <Logo size="sm" />
+          <Logo size="md" />
         </Link>
 
         <nav className="hidden items-center gap-8 md:flex">
           {LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="text-sm text-slate-400 transition-colors hover:text-white">
+            <a
+              key={l.href}
+              href={l.href}
+              className="text-sm font-medium text-[#4E616E] transition-colors duration-150 hover:text-[#0E1A22]"
+            >
               {l.label}
             </a>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-4 md:flex">
           <Link
             href={isLoggedIn ? "/dashboard" : "/login"}
-            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:text-white"
+            className="text-sm font-semibold text-[#0E1A22] transition-colors duration-150 hover:text-[#0B6E64]"
           >
             {isLoggedIn ? "Ir al panel" : "Ingresar"}
           </Link>
           <a
             href="#demo"
-            className="rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-500/20 transition-all hover:from-blue-500 hover:to-indigo-500"
+            className="rounded-lg bg-[#0B6E64] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#095A52]"
           >
             Solicitar demo
           </a>
@@ -49,7 +68,7 @@ export function SiteHeader({ isLoggedIn }: { isLoggedIn: boolean }) {
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="text-slate-300 md:hidden"
+          className="text-[#0E1A22] md:hidden"
           aria-label={open ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={open}
         >
@@ -57,38 +76,35 @@ export function SiteHeader({ isLoggedIn }: { isLoggedIn: boolean }) {
         </button>
       </div>
 
-      <div
-        className={cn(
-          "overflow-hidden border-t border-white/5 transition-all duration-200 md:hidden",
-          open ? "max-h-96 opacity-100" : "max-h-0 border-transparent opacity-0"
-        )}
-      >
-        <nav className="flex flex-col gap-1 px-4 py-3">
-          {LINKS.map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              onClick={() => setOpen(false)}
-              className="rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-white/5"
+      {open && (
+        <div className="border-t border-[#DCE3E8] bg-white px-4 py-4 md:hidden">
+          <nav className="flex flex-col gap-1">
+            {LINKS.map((l) => (
+              <a
+                key={l.href}
+                href={l.href}
+                onClick={() => setOpen(false)}
+                className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#334652] hover:bg-[#F1F5F7]"
+              >
+                {l.label}
+              </a>
+            ))}
+            <Link
+              href={isLoggedIn ? "/dashboard" : "/login"}
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-[#0E1A22] hover:bg-[#F1F5F7]"
             >
-              {l.label}
+              {isLoggedIn ? "Ir al panel" : "Ingresar"}
+            </Link>
+            <a
+              href="#demo"
+              onClick={() => setOpen(false)}
+              className="mt-2 rounded-lg bg-[#0B6E64] px-3 py-2.5 text-center text-sm font-semibold text-white"
+            >
+              Solicitar demo
             </a>
-          ))}
-          <Link
-            href={isLoggedIn ? "/dashboard" : "/login"}
-            className="rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-white/5"
-          >
-            {isLoggedIn ? "Ir al panel" : "Ingresar"}
-          </Link>
-          <a
-            href="#demo"
-            onClick={() => setOpen(false)}
-            className="mt-1 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-2.5 text-center text-sm font-semibold text-white"
-          >
-            Solicitar demo
-          </a>
-        </nav>
-      </div>
+          </nav>
+        </div>
+      )}
     </header>
   );
 }

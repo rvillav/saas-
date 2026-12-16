@@ -122,7 +122,7 @@ export default async function DashboardPage({
   return (
     <div className="space-y-6">
       {denied === "1" && (
-        <div className="flex items-center gap-2 rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
+        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           No tienes permisos para acceder a esa sección.
         </div>
@@ -220,7 +220,7 @@ export default async function DashboardPage({
               Requiere atención
             </CardTitle>
             {alertCount > 0 && (
-              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
                 {alertCount}
               </span>
             )}
@@ -242,7 +242,7 @@ export default async function DashboardPage({
                         {r.client_name} · debía volver el {formatDate(r.expected_return_date)}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-md bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-300">
+                    <span className="shrink-0 rounded-md bg-red-50 border border-red-200 px-2 py-0.5 text-[11px] font-semibold text-red-700">
                       Vencido
                     </span>
                   </Link>
@@ -260,7 +260,7 @@ export default async function DashboardPage({
                     <span
                       className={cn(
                         "shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold tabular-nums",
-                        p.current_stock === 0 ? "bg-red-500/15 text-red-300" : "bg-amber-500/15 text-amber-300"
+                        p.current_stock === 0 ? "bg-red-50 border border-red-200 text-red-700" : "bg-amber-50 border border-amber-200 text-amber-800"
                       )}
                     >
                       {p.current_stock === 0 ? "Agotado" : `${p.current_stock} u.`}
@@ -362,7 +362,7 @@ export default async function DashboardPage({
                         {r.client_name} · {r.quantity} u.
                       </p>
                     </div>
-                    <p className="shrink-0 text-xs font-medium text-cyan-300">{formatDate(r.expected_return_date)}</p>
+                    <p className="shrink-0 text-xs font-semibold text-[#0B6E64]">{formatDate(r.expected_return_date)}</p>
                   </div>
                 ))}
               </div>

@@ -32,7 +32,6 @@ import {
 } from "@/components/RoleProvider";
 import type { AppRole } from "@/lib/roles";
 import { hasMinRole } from "@/lib/roles";
-import { CosmicBackground } from "@/components/CosmicBackground";
 import { Logo } from "@/components/brand/Logo";
 import { orgDisplayName } from "@/lib/organization";
 
@@ -112,6 +111,26 @@ const navEntries: NavEntry[] = [
   },
 ];
 
+function getBreadcrumb(pathname: string): { section?: string; page: string } {
+  for (const entry of navEntries) {
+    if (entry.kind === "leaf") {
+      if (
+        pathname === entry.href ||
+        (entry.href !== "/dashboard" && pathname.startsWith(entry.href))
+      ) {
+        return { page: entry.label };
+      }
+    } else {
+      for (const child of entry.children) {
+        if (pathname === child.href || pathname.startsWith(child.href + "/")) {
+          return { section: entry.label, page: child.label };
+        }
+      }
+    }
+  }
+  return { page: "Dashboard" };
+}
+
 /* ─── NavLeafItem ─────────────────────────────────────────────────────── */
 
 function NavLeafItem({
@@ -127,21 +146,21 @@ function NavLeafItem({
 }) {
   const isActive =
     pathname === item.href ||
-    (item.href !== "/dashboard" && pathname.startsWith(item.href));
+    (item.href !== "/dashboard" && pathname.startsWith(item.href + "/"));
 
   return (
     <Link
       href={item.href}
       onClick={onClick}
       className={cn(
-        "flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200",
-        indented ? "px-4 py-2.5 pl-11" : "px-4 py-3",
+        "flex items-center gap-3 rounded-lg text-sm font-medium transition-colors duration-150",
+        indented ? "px-3.5 py-2 pl-10" : "px-3.5 py-2.5",
         isActive
-          ? "bg-blue-500/15 text-blue-400 shadow-sm shadow-blue-500/10"
-          : "text-slate-400 hover:bg-white/5 hover:text-white"
+          ? "bg-[#E6F4F1] text-[#0B6E64] font-semibold"
+          : "text-[#4E616E] hover:bg-[#F1F5F7] hover:text-[#0E1A22]"
       )}
     >
-      <item.icon className={cn("w-4 h-4 shrink-0", indented && "w-4 h-4")} />
+      <item.icon className="h-4 w-4 shrink-0" />
       {item.label}
     </Link>
   );
@@ -160,23 +179,20 @@ function NavGroupItem({
   userRole?: AppRole;
   onLeafClick?: () => void;
 }) {
-  // Filter children by role
   const visibleChildren = group.children.filter((child) => {
     if (!child.minRole) return true;
     if (!userRole) return false;
     return hasMinRole(userRole, child.minRole);
   });
 
-  // Auto-open if any child is active
   const anyChildActive = visibleChildren.some(
     (child) =>
       pathname === child.href ||
-      (child.href !== "/dashboard" && pathname.startsWith(child.href))
+      (child.href !== "/dashboard" && pathname.startsWith(child.href + "/"))
   );
 
   const [open, setOpen] = useState(anyChildActive);
 
-  // Keep group open when navigating into it
   useEffect(() => {
     if (anyChildActive && !open) setOpen(true);
   }, [anyChildActive]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -189,30 +205,24 @@ function NavGroupItem({
         type="button"
         onClick={() => setOpen(!open)}
         className={cn(
-          "flex items-center gap-3 w-full px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200",
+          "flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors duration-150",
           anyChildActive
-            ? "text-blue-400"
-            : "text-slate-400 hover:bg-white/5 hover:text-white"
+            ? "text-[#0B6E64] font-semibold"
+            : "text-[#4E616E] hover:bg-[#F1F5F7] hover:text-[#0E1A22]"
         )}
       >
-        <group.icon className="w-5 h-5 shrink-0" />
+        <group.icon className="h-4 w-4 shrink-0" />
         <span className="flex-1 text-left">{group.label}</span>
         <ChevronDown
           className={cn(
-            "w-4 h-4 transition-transform duration-200",
+            "h-4 w-4 transition-transform duration-150",
             open && "rotate-180"
           )}
         />
       </button>
 
-      {/* Collapsible children */}
-      <div
-        className={cn(
-          "overflow-hidden transition-all duration-200 ease-in-out",
-          open ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
-        )}
-      >
-        <div className="space-y-0.5 pb-1">
+      {open && (
+        <div className="mt-0.5 space-y-0.5 pb-1">
           {visibleChildren.map((child) => (
             <NavLeafItem
               key={child.href}
@@ -223,7 +233,7 @@ function NavGroupItem({
             />
           ))}
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -241,21 +251,20 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
     .map((w) => w[0]?.toUpperCase())
     .join("");
 
-  // Filter top-level entries by role
   const visibleEntries = navEntries.filter((entry) => {
     if (!entry.minRole) return true;
     if (!profile) return false;
     return hasMinRole(profile.role, entry.minRole);
   });
 
-  return (
-    <div className="min-h-screen flex relative overflow-hidden bg-[#05060f]">
-      <CosmicBackground />
+  const crumb = getBreadcrumb(pathname);
 
+  return (
+    <div className="flex min-h-screen bg-[#F6F8FA] text-[#0E1A22]">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/30 backdrop-blur-xs lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -263,42 +272,43 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed lg:sticky top-0 left-0 z-50 h-dvh w-64 bg-sidebar backdrop-blur-xl border-r border-border flex flex-col transition-transform duration-300 shadow-xl shadow-black/20",
+          "fixed left-0 top-0 z-50 flex h-dvh w-64 flex-col border-r border-[#DCE3E8] bg-white transition-transform duration-200 lg:sticky",
           sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         )}
       >
         {/* Logo */}
-        <div className="flex items-center gap-3 px-6 pt-[calc(1.25rem_+_env(safe-area-inset-top))] pb-5 border-b border-white/5">
+        <div className="flex items-center gap-3 border-b border-[#E8EEF1] px-5 pb-4 pt-[calc(1rem_+_env(safe-area-inset-top))]">
           <Link href="/dashboard" aria-label="Ir al dashboard">
-            <Logo />
+            <Logo size="sm" />
           </Link>
           <button
+            type="button"
             onClick={() => setSidebarOpen(false)}
-            className="ml-auto lg:hidden text-slate-400 hover:text-white"
+            className="ml-auto text-[#526471] hover:text-[#0E1A22] lg:hidden"
           >
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* User info + role badge */}
+        {/* Organization & Role */}
         {profile && !roleLoading && (
-          <div className="px-5 py-3 border-b border-white/5">
+          <div className="border-b border-[#E8EEF1] px-5 py-3.5">
             {organization && (
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 truncate mb-1">
+              <p className="truncate text-xs font-semibold text-[#526471]">
                 {orgDisplayName(organization)}
               </p>
             )}
-            <p className="text-sm font-medium text-white truncate">
+            <p className="mt-0.5 truncate text-sm font-semibold text-[#0E1A22]">
               {profile.full_name}
             </p>
-            <div className="mt-1.5">
+            <div className="mt-2">
               <RoleBadge role={profile.role} />
             </div>
           </div>
         )}
 
         {/* Navigation */}
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {visibleEntries.map((entry) => {
             if (entry.kind === "leaf") {
               return (
@@ -323,39 +333,58 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* Logout */}
-        <div className="px-3 pt-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] border-t border-white/5">
+        <div className="border-t border-[#E8EEF1] px-3 pb-[calc(1rem_+_env(safe-area-inset-bottom))] pt-3">
           <form action={signout}>
             <button
               type="submit"
-              className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-all duration-200 w-full"
+              className="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#526471] transition-colors duration-150 hover:bg-red-50 hover:text-red-700"
             >
-              <LogOut className="w-5 h-5" />
-              Cerrar Sesión
+              <LogOut className="h-4 w-4" />
+              Cerrar sesión
             </button>
           </form>
         </div>
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 flex flex-col min-h-screen relative z-10">
+      <main className="relative flex min-h-screen min-w-0 flex-1 flex-col">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 flex items-center gap-4 px-4 sm:px-6 pt-[calc(1rem_+_env(safe-area-inset-top))] pb-4 bg-background/30 backdrop-blur-md border-b border-border">
+        <header className="sticky top-0 z-30 flex items-center gap-4 border-b border-[#DCE3E8] bg-white/90 px-4 pb-3.5 pt-[calc(0.875rem_+_env(safe-area-inset-top))] backdrop-blur-md sm:px-6">
           <button
+            type="button"
             onClick={() => setSidebarOpen(true)}
-            className="lg:hidden text-slate-400 hover:text-white transition-colors"
+            className="text-[#4E616E] transition-colors hover:text-[#0E1A22] lg:hidden"
+            aria-label="Abrir navegación"
           >
-            <Menu className="w-6 h-6" />
+            <Menu className="h-6 w-6" />
           </button>
+
+          {/* Breadcrumb */}
+          <div className="flex items-center gap-2 text-sm">
+            {crumb.section && (
+              <>
+                <span className="text-[#647885]">{crumb.section}</span>
+                <span className="text-[#B8C5CE]">/</span>
+              </>
+            )}
+            <span className="font-semibold text-[#0E1A22]">{crumb.page}</span>
+          </div>
+
           <div className="flex-1" />
+
           {profile && (
             <div className="flex items-center gap-3">
-              <div className="hidden sm:block text-right leading-tight">
-                <p className="text-sm font-medium text-white truncate max-w-[220px]">{profile.full_name}</p>
+              <div className="hidden text-right leading-tight sm:block">
+                <p className="max-w-[220px] truncate text-sm font-semibold text-[#0E1A22]">
+                  {profile.full_name}
+                </p>
                 {organization && (
-                  <p className="text-xs text-slate-500 truncate max-w-[220px]">{orgDisplayName(organization)}</p>
+                  <p className="max-w-[220px] truncate text-xs text-[#526471]">
+                    {orgDisplayName(organization)}
+                  </p>
                 )}
               </div>
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500/30 to-indigo-500/30 border border-white/10 flex items-center justify-center text-xs font-semibold text-blue-200">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#CBE5E1] bg-[#E6F4F1] text-xs font-bold text-[#0B6E64]">
                 {initials || "?"}
               </div>
             </div>
@@ -363,7 +392,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page content */}
-        <div className="flex-1 p-4 sm:p-6">{children}</div>
+        <div className="flex-1 p-4 sm:p-6 lg:p-8">{children}</div>
       </main>
     </div>
   );
