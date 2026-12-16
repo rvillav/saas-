@@ -98,24 +98,39 @@ function parseIstecInvoice(text: string): ParsedPurchaseInvoice {
   let shipping_cost_net = 0;
   let shipping_description = "";
 
-  // Delimitar sección entre "Descripción" y "Timbre Electrónico" o "Producto Cantidad Serie"
+  // Delimitar sección entre "Descripción" y "Monto Neto" / "Timbre Electrónico" / "Producto Cantidad Serie"
   const descStartIdx = normalized.search(/Descripci[oó]n\s+Cantidad/i);
-  const descEndIdx = normalized.search(/Timbre\s+Electr[oó]nico|Producto\s+Cantidad\s+Serie/i);
-  const itemsSection =
-    descStartIdx !== -1
-      ? normalized.slice(descStartIdx, descEndIdx > descStartIdx ? descEndIdx : undefined)
-      : normalized;
+  const afterDescStart = descStartIdx !== -1 ? normalized.slice(descStartIdx) : normalized;
+  const relEndIdx = afterDescStart.search(/Monto\s+Neto|Timbre\s+Electr[oó]nico|Producto\s+Cantidad\s+Serie/i);
+  const itemsSection = relEndIdx !== -1 ? afterDescStart.slice(0, relEndIdx) : afterDescStart;
 
-  // Cada ítem en ISTEC comienza con [CODIGO]
-  const itemRegex =
-    /\[([^\]]+)\]\s*([\s\S]*?)\s+(\d+(?:,\d+)?)\s*(?:\n|\s)+Unidades\s+\$\s*([\d.]+)\s+\$\s*([\d.]+)/gi;
+  // Cada ítem en ISTEC comienza con [CODIGO].
+  // En PDFs extraídos por fila visual (unpdf), los precios aparecen en la misma
+  // línea que la cantidad ("3,00 $ 41.000 $ 123.000") y "Unidades" (y texto
+  // envuelto como "-Philips Respironics") queda en la línea siguiente.
+  // También soportamos el orden OCR ("3,00\nUnidades $ 41.000 $ 123.000").
+  const blockRegex = /\[([^\]]+)\]([\s\S]*?)(?=\[[^\]]+\]|$)/g;
+  const pricePattern = /(\d+(?:,\d+)?)\s*(?:Unidades\s*)?\$\s*([\d.]+)\s+\$\s*([\d.]+)/i;
 
   let match: RegExpExecArray | null;
-  while ((match = itemRegex.exec(itemsSection)) !== null) {
+  while ((match = blockRegex.exec(itemsSection)) !== null) {
     const code = match[1].trim();
-    const rawDesc = match[2].replace(/\s+/g, " ").trim();
-    const quantity = parseClpQty(match[3]);
-    const unitNet = parseClpNumber(match[4]);
+    const blockBody = match[2];
+    const priceMatch = blockBody.match(pricePattern);
+    if (!priceMatch) continue;
+
+    const quantity = parseClpQty(priceMatch[1]);
+    const unitNet = parseClpNumber(priceMatch[2]);
+
+    // Construir la descripción quitando el bloque de cantidad/precios y "Unidades"
+    const rawDesc = blockBody
+      .replace(priceMatch[0], " ")
+      .replace(/\bUnidades\b/gi, " ")
+      .replace(/Monto\s+Neto[\s\S]*$/i, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (!rawDesc) continue;
 
     if (SHIPPING_REGEX.test(code) || SHIPPING_REGEX.test(rawDesc)) {
       shipping_cost_net += unitNet * quantity;
