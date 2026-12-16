@@ -26,9 +26,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { formatCLP } from "@/lib/format";
 
-const CLP = (n: number) =>
-  Number(n).toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 
 const EXPENSE_CATEGORIES: Record<string, string> = {
   COMPRA_INSUMOS: "Compra de Insumos",
@@ -260,9 +259,9 @@ export default function CashboxPage() {
             </div>
           </div>
           <p className={`text-3xl font-bold ${currentBalance >= 0 ? "text-emerald-500" : "text-destructive"}`}>
-            {loading ? "—" : CLP(currentBalance)}
+            {loading ? "—" : formatCLP(currentBalance)}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">Apertura: {loading ? "—" : CLP(openBal)}</p>
+          <p className="text-xs text-muted-foreground mt-1">Apertura: {loading ? "—" : formatCLP(openBal)}</p>
         </Card>
 
         <Card className="p-5 bg-emerald-500/5 border-emerald-500/20">
@@ -270,7 +269,7 @@ export default function CashboxPage() {
             <p className="text-xs font-medium text-emerald-500 uppercase tracking-wider">Ingresos Hoy</p>
             <ArrowUpRight className="w-5 h-5 text-emerald-500" />
           </div>
-          <p className="text-2xl font-bold text-emerald-500">{loading ? "—" : CLP(todayIncome)}</p>
+          <p className="text-2xl font-bold text-emerald-500">{loading ? "—" : formatCLP(todayIncome)}</p>
           <p className="text-xs text-emerald-500/60 mt-1">{transactions.filter(t => t.type === "INCOME").length} transacciones</p>
         </Card>
 
@@ -279,7 +278,7 @@ export default function CashboxPage() {
             <p className="text-xs font-medium text-red-400 uppercase tracking-wider">Egresos Hoy</p>
             <ArrowDownRight className="w-5 h-5 text-red-400" />
           </div>
-          <p className="text-2xl font-bold text-red-400">{loading ? "—" : CLP(todayExpenses)}</p>
+          <p className="text-2xl font-bold text-red-400">{loading ? "—" : formatCLP(todayExpenses)}</p>
           <p className="text-xs text-red-400/60 mt-1">{transactions.filter(t => t.type === "EXPENSE").length} transacciones</p>
         </Card>
 
@@ -288,8 +287,8 @@ export default function CashboxPage() {
             <p className="text-xs font-medium text-violet-400 uppercase tracking-wider">Balance del Mes</p>
             <TrendingUp className="w-5 h-5 text-violet-400" />
           </div>
-          <p className="text-2xl font-bold text-violet-400">{loading ? "—" : CLP(monthIncome - monthExpenses)}</p>
-          <p className="text-xs text-violet-400/60 mt-1">{CLP(monthIncome)} ing. / {CLP(monthExpenses)} egr.</p>
+          <p className="text-2xl font-bold text-violet-400">{loading ? "—" : formatCLP(monthIncome - monthExpenses)}</p>
+          <p className="text-xs text-violet-400/60 mt-1">{formatCLP(monthIncome)} ing. / {formatCLP(monthExpenses)} egr.</p>
         </Card>
       </div>
 
@@ -326,7 +325,7 @@ export default function CashboxPage() {
         ) : (
           <div className="flex items-end gap-1 h-48 overflow-x-auto pb-2">
             {chartData.map(d => (
-              <div key={d.date} className="flex flex-col items-center gap-1 min-w-[28px] flex-1" title={`${new Date(d.date + "T12:00:00").toLocaleDateString("es-CL")}\nIng: ${CLP(d.income)}\nEgr: ${CLP(d.expense)}`}>
+              <div key={d.date} className="flex flex-col items-center gap-1 min-w-[28px] flex-1" title={`${new Date(d.date + "T12:00:00").toLocaleDateString("es-CL")}\nIng: ${formatCLP(d.income)}\nEgr: ${formatCLP(d.expense)}`}>
                 <div className="flex gap-0.5 items-end h-36 w-full justify-center">
                   <div className="w-1/2 max-w-[10px] rounded-t bg-emerald-500 transition-all" style={{ height: `${(d.income / maxVal) * 100}%`, minHeight: d.income > 0 ? "2px" : "0" }} />
                   <div className="w-1/2 max-w-[10px] rounded-t bg-red-400 transition-all" style={{ height: `${(d.expense / maxVal) * 100}%`, minHeight: d.expense > 0 ? "2px" : "0" }} />
@@ -339,9 +338,9 @@ export default function CashboxPage() {
 
         {/* Monthly totals */}
         <div className="flex gap-6 mt-4 pt-4 border-t border-border/50 text-sm">
-          <div><span className="text-muted-foreground">Total Ingresos:</span> <span className="font-semibold text-emerald-500">{CLP(monthIncome)}</span></div>
-          <div><span className="text-muted-foreground">Total Egresos:</span> <span className="font-semibold text-red-400">{CLP(monthExpenses)}</span></div>
-          <div><span className="text-muted-foreground">Neto:</span> <span className={`font-semibold ${monthIncome - monthExpenses >= 0 ? "text-emerald-500" : "text-destructive"}`}>{CLP(monthIncome - monthExpenses)}</span></div>
+          <div><span className="text-muted-foreground">Total Ingresos:</span> <span className="font-semibold text-emerald-500">{formatCLP(monthIncome)}</span></div>
+          <div><span className="text-muted-foreground">Total Egresos:</span> <span className="font-semibold text-red-400">{formatCLP(monthExpenses)}</span></div>
+          <div><span className="text-muted-foreground">Neto:</span> <span className={`font-semibold ${monthIncome - monthExpenses >= 0 ? "text-emerald-500" : "text-destructive"}`}>{formatCLP(monthIncome - monthExpenses)}</span></div>
         </div>
       </Card>
 
@@ -375,7 +374,7 @@ export default function CashboxPage() {
                 </div>
                 <div className="text-right">
                   <span className={`text-sm font-bold ${txn.type === "INCOME" ? "text-emerald-500" : "text-red-400"}`}>
-                    {txn.type === "INCOME" ? "+" : "-"}{CLP(txn.amount)}
+                    {txn.type === "INCOME" ? "+" : "-"}{formatCLP(txn.amount)}
                   </span>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {new Date(txn.created_at).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}

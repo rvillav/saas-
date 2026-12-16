@@ -33,6 +33,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { formatCLP } from "@/lib/format";
 
 type Sale = {
   id: string;
@@ -84,8 +85,6 @@ const STATUS_CFG: Record<string, { label: string; color: string; icon: typeof Ch
   REFUNDED:  { label: "Reembolsada", color: "bg-amber-500/10 text-amber-500 border-amber-500/20",    icon: RotateCcw },
 };
 
-const CLP = (n: number) =>
-  Number(n).toLocaleString("es-CL", { style: "currency", currency: "CLP" });
 
 const PAGE_SIZE = 25;
 
@@ -285,13 +284,13 @@ export default function SalesPage() {
         <Card className="p-4 bg-emerald-500/5 border-emerald-500/20">
           <p className="text-xs text-emerald-500 font-medium">Hoy</p>
           <p className="text-2xl font-bold text-emerald-500 mt-1">{todaySales.length}</p>
-          <p className="text-xs text-emerald-500/60 mt-0.5">{CLP(todayTotal)}</p>
+          <p className="text-xs text-emerald-500/60 mt-0.5">{formatCLP(todayTotal)}</p>
         </Card>
         <Card className="p-4 bg-blue-500/5 border-blue-500/20 col-span-2">
           <p className="text-xs text-blue-500 font-medium flex items-center gap-1">
             <TrendingUp className="w-3.5 h-3.5" /> Este mes
           </p>
-          <p className="text-2xl font-bold text-blue-500 mt-1">{CLP(monthTotal)}</p>
+          <p className="text-2xl font-bold text-blue-500 mt-1">{formatCLP(monthTotal)}</p>
         </Card>
       </div>
 
@@ -370,8 +369,8 @@ export default function SalesPage() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <p className="font-semibold">{CLP(sale.total_amount)}</p>
-                        <p className="text-xs text-muted-foreground">IVA: {CLP(sale.tax_amount)}</p>
+                        <p className="font-semibold">{formatCLP(sale.total_amount)}</p>
+                        <p className="text-xs text-muted-foreground">IVA: {formatCLP(sale.tax_amount)}</p>
                       </TableCell>
                       <TableCell>
                         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border ${cfg.color}`}>
@@ -545,7 +544,7 @@ export default function SalesPage() {
                             className="w-28 text-right"
                           />
                           <span className="text-sm font-medium w-28 text-right shrink-0">
-                            {CLP(item.quantity * item.unit_price)}
+                            {formatCLP(item.quantity * item.unit_price)}
                           </span>
                           <Button
                             type="button"
@@ -583,15 +582,15 @@ export default function SalesPage() {
               <div className="p-4 rounded-xl bg-primary/5 border border-primary/10 space-y-1.5">
                 <div className="flex justify-between text-sm text-muted-foreground">
                   <span>Neto (sin IVA)</span>
-                  <span>{CLP(subtotal)}</span>
+                  <span>{formatCLP(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-sm text-muted-foreground">
                   <span>IVA incluido (19%)</span>
-                  <span>{CLP(tax)}</span>
+                  <span>{formatCLP(tax)}</span>
                 </div>
                 <div className="flex justify-between text-base font-bold pt-1 border-t border-primary/10 mt-2">
                   <span>Total (IVA incluido)</span>
-                  <span className="text-primary">{CLP(total)}</span>
+                  <span className="text-primary">{formatCLP(total)}</span>
                 </div>
               </div>
             )}

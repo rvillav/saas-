@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { signout } from "@/app/actions/auth";
 import { cn } from "@/lib/utils";
 import {
-  Activity,
   LayoutDashboard,
   Package,
   ArrowDownUp,
@@ -34,6 +33,8 @@ import {
 import type { AppRole } from "@/lib/roles";
 import { hasMinRole } from "@/lib/roles";
 import { CosmicBackground } from "@/components/CosmicBackground";
+import { Logo } from "@/components/brand/Logo";
+import { orgDisplayName } from "@/lib/organization";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 
@@ -166,8 +167,6 @@ function NavGroupItem({
     return hasMinRole(userRole, child.minRole);
   });
 
-  if (visibleChildren.length === 0) return null;
-
   // Auto-open if any child is active
   const anyChildActive = visibleChildren.some(
     (child) =>
@@ -181,6 +180,8 @@ function NavGroupItem({
   useEffect(() => {
     if (anyChildActive && !open) setOpen(true);
   }, [anyChildActive]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (visibleChildren.length === 0) return null;
 
   return (
     <div>
@@ -232,7 +233,13 @@ function NavGroupItem({
 function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { profile, loading: roleLoading } = useUserRole();
+  const { profile, organization, loading: roleLoading } = useUserRole();
+  const initials = (profile?.full_name ?? "")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
 
   // Filter top-level entries by role
   const visibleEntries = navEntries.filter((entry) => {
@@ -262,12 +269,9 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
       >
         {/* Logo */}
         <div className="flex items-center gap-3 px-6 pt-[calc(1.25rem_+_env(safe-area-inset-top))] pb-5 border-b border-white/5">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-            <Activity className="w-6 h-6 text-white" />
-          </div>
-          <span className="text-xl font-bold text-white tracking-tight">
-            MedStock
-          </span>
+          <Link href="/dashboard" aria-label="Ir al dashboard">
+            <Logo />
+          </Link>
           <button
             onClick={() => setSidebarOpen(false)}
             className="ml-auto lg:hidden text-slate-400 hover:text-white"
@@ -279,6 +283,11 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         {/* User info + role badge */}
         {profile && !roleLoading && (
           <div className="px-5 py-3 border-b border-white/5">
+            {organization && (
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 truncate mb-1">
+                {orgDisplayName(organization)}
+              </p>
+            )}
             <p className="text-sm font-medium text-white truncate">
               {profile.full_name}
             </p>
@@ -338,6 +347,19 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
             <Menu className="w-6 h-6" />
           </button>
           <div className="flex-1" />
+          {profile && (
+            <div className="flex items-center gap-3">
+              <div className="hidden sm:block text-right leading-tight">
+                <p className="text-sm font-medium text-white truncate max-w-[220px]">{profile.full_name}</p>
+                {organization && (
+                  <p className="text-xs text-slate-500 truncate max-w-[220px]">{orgDisplayName(organization)}</p>
+                )}
+              </div>
+              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500/30 to-indigo-500/30 border border-white/10 flex items-center justify-center text-xs font-semibold text-blue-200">
+                {initials || "?"}
+              </div>
+            </div>
+          )}
         </header>
 
         {/* Page content */}

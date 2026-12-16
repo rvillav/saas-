@@ -28,9 +28,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { formatCLP } from "@/lib/format";
 
-const CLP = (n: number) =>
-  Number(n).toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 
 const EXPENSE_CATEGORIES: Record<string, string> = {
   COMPRA_INSUMOS: "Compra de Insumos",
@@ -171,7 +170,7 @@ export default function ExpensesPage() {
       const term = search.toLowerCase();
       return (
         (e.description && e.description.toLowerCase().includes(term)) ||
-        CLP(e.amount).toLowerCase().includes(term) ||
+        formatCLP(e.amount).toLowerCase().includes(term) ||
         (EXPENSE_CATEGORIES[e.category] && EXPENSE_CATEGORIES[e.category].toLowerCase().includes(term))
       );
     });
@@ -212,7 +211,7 @@ export default function ExpensesPage() {
             <p className="text-xs font-medium text-red-400 uppercase tracking-wider">Gastos en Rango Filtrado</p>
             <TrendingDown className="w-5 h-5 text-red-400" />
           </div>
-          <p className="text-2xl font-bold text-red-400">{CLP(totalOutflow)}</p>
+          <p className="text-2xl font-bold text-red-400">{formatCLP(totalOutflow)}</p>
           <p className="text-xs text-red-400/60 mt-1">{filteredExpenses.length} egresos registrados</p>
         </Card>
 
@@ -221,7 +220,7 @@ export default function ExpensesPage() {
             <p className="text-xs font-medium text-amber-400 uppercase tracking-wider">Egresos de Hoy</p>
             <ArrowDownRight className="w-5 h-5 text-amber-400" />
           </div>
-          <p className="text-2xl font-bold text-amber-400">{CLP(todayOutflow)}</p>
+          <p className="text-2xl font-bold text-amber-400">{formatCLP(todayOutflow)}</p>
           <p className="text-xs text-amber-400/60 mt-1">Para la fecha {new Date().toLocaleDateString("es-CL")}</p>
         </Card>
 
@@ -344,7 +343,7 @@ export default function ExpensesPage() {
                       {expense.description || "—"}
                     </TableCell>
                     <TableCell className="text-right font-bold text-red-400">
-                      -{CLP(expense.amount)}
+                      -{formatCLP(expense.amount)}
                     </TableCell>
                     {isAdmin && (
                       <TableCell className="text-center">

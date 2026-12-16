@@ -7,12 +7,24 @@ import { friendlyError } from "@/lib/errors";
 
 const CategoryEnum = z.enum(["MASCARILLA", "CPAP", "TUBO_CALEFACCIONADO", "OTROS"]);
 
+const UnitTraceSchema = z.object({
+  serial_number: z.string().max(120).optional().default(""),
+  lot_number: z.string().max(120).optional().default(""),
+  expiration_date: z
+    .string()
+    .regex(/^$|^\d{4}-\d{2}-\d{2}$/, "Fecha de vencimiento inválida")
+    .optional()
+    .default(""),
+});
+
 const LineItemSchema = z.object({
   product_name: z.string().min(1, "Nombre de producto requerido").max(255),
   brand: z.string().min(1, "Marca requerida").max(100),
   category: CategoryEnum,
   quantity: z.number().int().positive(),
   unit_purchase_price: z.number().nonnegative(),
+  supplier_code: z.string().max(100).optional().default(""),
+  units: z.array(UnitTraceSchema).optional().default([]),
 });
 
 const CreatePurchaseInvoiceSchema = z.object({
@@ -20,6 +32,7 @@ const CreatePurchaseInvoiceSchema = z.object({
   supplier_name: z.string().min(1, "Nombre de proveedor requerido").max(255),
   supplier_rut: z.string().max(20).nullable().optional(),
   purchase_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida"),
+  shipping_cost: z.number().nonnegative().optional().default(0),
   notes: z.string().max(2000).nullable().optional(),
   items: z.array(LineItemSchema).min(1, "Debe agregar al menos un producto"),
 });
@@ -60,10 +73,12 @@ export async function createPurchaseInvoice(
     p_notes: parsed.data.notes ?? null,
     p_user_id: user.id,
     p_items: parsed.data.items,
+    p_shipping_cost: parsed.data.shipping_cost ?? 0,
   });
 
   if (error) return { ok: false, error: friendlyError(error.message) };
 
+  revalidatePath("/dashboard");
   revalidatePath("/dashboard/purchases");
   revalidatePath("/dashboard/products");
   revalidatePath("/dashboard/movements");
@@ -99,6 +114,7 @@ export async function cancelPurchaseInvoice(
 
   if (error) return { ok: false, error: friendlyError(error.message) };
 
+  revalidatePath("/dashboard");
   revalidatePath("/dashboard/purchases");
   revalidatePath("/dashboard/products");
   revalidatePath("/dashboard/movements");

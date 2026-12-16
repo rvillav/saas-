@@ -16,6 +16,7 @@ import {
   Cell,
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatCLP, formatCLPCompact } from "@/lib/format";
 
 type CategoryKey = "MASCARILLA" | "CPAP" | "TUBO_CALEFACCIONADO" | "OTROS";
 
@@ -49,18 +50,7 @@ interface ReportChartsProps {
   monthLabel: string;
 }
 
-const fmt = (n: number) =>
-  n.toLocaleString("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  });
 
-const fmtShort = (n: number) => {
-  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `$${(n / 1_000).toFixed(0)}K`;
-  return `$${n}`;
-};
 
 const CHART_STYLE = {
   background: "#0f172a",
@@ -102,7 +92,7 @@ function CustomTooltip(props: any) {
               style={{ backgroundColor: String(entry.color ?? "") }}
             />
             <span className="text-slate-400">{entry.name}:</span>
-            <span className="text-white font-medium">{fmt(val)}</span>
+            <span className="text-white font-medium">{formatCLP(val)}</span>
           </div>
         );
       })}
@@ -113,7 +103,7 @@ function CustomTooltip(props: any) {
 // Safe formatter: recharts 3.x passes ValueType | undefined
 const moneyFormatter = (v: RechartsValue): string => {
   const n = Array.isArray(v) ? Number(v[0] ?? 0) : Number(v ?? 0);
-  return fmt(n);
+  return formatCLP(n);
 };
 
 export function ReportCharts({
@@ -220,7 +210,7 @@ export function ReportCharts({
                   tickLine={false}
                 />
                 <YAxis
-                  tickFormatter={fmtShort}
+                  tickFormatter={formatCLPCompact}
                   tick={{ fill: "#94a3b8", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
@@ -360,7 +350,7 @@ export function ReportCharts({
                   tickLine={false}
                 />
                 <YAxis
-                  tickFormatter={fmtShort}
+                  tickFormatter={formatCLPCompact}
                   tick={{ fill: "#94a3b8", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}

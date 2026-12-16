@@ -16,7 +16,6 @@ import {
 import {
   Users,
   Shield,
-  Building2,
   UserCog,
   AlertCircle,
   CheckCircle2,
@@ -29,6 +28,7 @@ import {
 } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
+import { OrganizationSettings } from "./OrganizationSettings";
 import {
   Table,
   TableBody,
@@ -54,17 +54,11 @@ type OrgUser = {
   email?: string;
 };
 
-type OrgInfo = {
-  id: string;
-  name: string;
-};
-
 export default function AdminPage() {
   const [supabase] = useState(() => createClient());
   const { profile, loading: roleLoading } = useUserRole();
 
   const [users, setUsers] = useState<OrgUser[]>([]);
-  const [org, setOrg] = useState<OrgInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -83,14 +77,6 @@ export default function AdminPage() {
   const fetchData = useCallback(async () => {
     if (!profile) return;
     setLoading(true);
-
-    // Organization info
-    const { data: orgData } = await supabase
-      .from("organizations")
-      .select("id, name")
-      .eq("id", profile.organization_id)
-      .single();
-    setOrg(orgData);
 
     // Users in this org
     const { data: usersData } = await supabase
@@ -224,7 +210,7 @@ export default function AdminPage() {
             Administración
           </h1>
           <p className="text-muted-foreground mt-1">
-            Gestiona los usuarios y permisos de tu organización
+            Datos de la empresa, usuarios y permisos de tu organización
           </p>
         </div>
         <button
@@ -236,20 +222,7 @@ export default function AdminPage() {
         </button>
       </div>
 
-      {org && (
-        <Card className="flex items-center gap-4 p-6">
-          <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-            <Building2 className="w-6 h-6 text-primary" />
-          </div>
-          <div>
-            <p className="text-lg font-bold">{org.name}</p>
-            <p className="text-sm text-muted-foreground">
-              {users.length} usuario{users.length !== 1 ? "s" : ""} registrado
-              {users.length !== 1 ? "s" : ""}
-            </p>
-          </div>
-        </Card>
-      )}
+      <OrganizationSettings userCount={users.length} />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {(["ADMIN", "USER", "VIEWER"] as const).map((role) => {

@@ -48,7 +48,12 @@ const PROTECTED_ROUTES: ProtectedRoute[] = [
 /**
  * Public paths that don't require authentication.
  */
-const PUBLIC_PATHS = ["/login", "/auth"];
+const PUBLIC_PATHS = ["/login", "/auth", "/opengraph-image", "/twitter-image", "/icon"];
+const PUBLIC_EXACT_PATHS = ["/"];
+
+function isPublicPath(pathname: string) {
+  return PUBLIC_EXACT_PATHS.includes(pathname) || PUBLIC_PATHS.some((p) => pathname.startsWith(p));
+}
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -56,16 +61,20 @@ export async function proxy(request: NextRequest) {
   // ── Rate limiting ─────────────────────────────────────────────────────────
   const limiters = getLimiters();
   if (limiters) {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "anon";
-    const isAuthPath = pathname.startsWith("/login") || pathname.startsWith("/auth");
-    const limiter = isAuthPath ? limiters.auth : limiters.general;
-    const { success, reset } = await limiter.limit(ip);
+    try {
+      const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "anon";
+      const isAuthPath = pathname.startsWith("/login") || pathname.startsWith("/auth");
+      const limiter = isAuthPath ? limiters.auth : limiters.general;
+      const { success, reset } = await limiter.limit(ip);
 
-    if (!success) {
-      return new NextResponse("Too Many Requests", {
-        status: 429,
-        headers: { "Retry-After": String(Math.ceil((reset - Date.now()) / 1000)) },
-      });
+      if (!success) {
+        return new NextResponse("Too Many Requests", {
+          status: 429,
+          headers: { "Retry-After": String(Math.ceil((reset - Date.now()) / 1000)) },
+        });
+      }
+    } catch {
+      // Fail open if Upstash Redis is unreachable so the app stays available.
     }
   }
 
@@ -99,7 +108,7 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   // ── 1. Unauthenticated → redirect to login (except public paths) ──
-  if (!user && !PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
+  if (!user && !isPublicPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

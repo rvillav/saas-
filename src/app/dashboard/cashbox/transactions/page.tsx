@@ -16,9 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatCLP } from "@/lib/format";
 
-const CLP = (n: number) =>
-  Number(n).toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 
 const CATEGORIES: Record<string, string> = {
   COMPRA_INSUMOS: "Compra de Insumos",
@@ -79,7 +78,7 @@ export default function CashTransactionsPage() {
     return (
       (t.description?.toLowerCase().includes(term)) ||
       (t.category?.toLowerCase().includes(term)) ||
-      CLP(t.amount).toLowerCase().includes(term)
+      formatCLP(t.amount).toLowerCase().includes(term)
     );
   });
 
@@ -121,15 +120,15 @@ export default function CashTransactionsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="p-4 bg-emerald-500/5 border-emerald-500/20">
           <p className="text-xs text-emerald-500 font-medium">Ingresos</p>
-          <p className="text-xl font-bold text-emerald-500 mt-1">{CLP(totalIncome)}</p>
+          <p className="text-xl font-bold text-emerald-500 mt-1">{formatCLP(totalIncome)}</p>
         </Card>
         <Card className="p-4 bg-red-500/5 border-red-500/20">
           <p className="text-xs text-red-400 font-medium">Egresos</p>
-          <p className="text-xl font-bold text-red-400 mt-1">{CLP(totalExpenses)}</p>
+          <p className="text-xl font-bold text-red-400 mt-1">{formatCLP(totalExpenses)}</p>
         </Card>
         <Card className="p-4 bg-blue-500/5 border-blue-500/20">
           <p className="text-xs text-blue-400 font-medium">Neto</p>
-          <p className={`text-xl font-bold mt-1 ${totalIncome - totalExpenses >= 0 ? "text-blue-400" : "text-destructive"}`}>{CLP(totalIncome - totalExpenses)}</p>
+          <p className={`text-xl font-bold mt-1 ${totalIncome - totalExpenses >= 0 ? "text-blue-400" : "text-destructive"}`}>{formatCLP(totalIncome - totalExpenses)}</p>
         </Card>
       </div>
 
@@ -186,7 +185,7 @@ export default function CashTransactionsPage() {
                     </TableCell>
                     <TableCell className="text-right">
                       <span className={`font-semibold ${txn.type === "INCOME" ? "text-emerald-500" : "text-red-400"}`}>
-                        {txn.type === "INCOME" ? "+" : "-"}{CLP(txn.amount)}
+                        {txn.type === "INCOME" ? "+" : "-"}{formatCLP(txn.amount)}
                       </span>
                     </TableCell>
                   </TableRow>

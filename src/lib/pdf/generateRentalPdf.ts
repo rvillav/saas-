@@ -1,5 +1,7 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { orgDisplayName, type OrgBranding } from "@/lib/organization";
+import { drawFooter, drawOrgHeader, pdfCLP, pdfLongDate } from "./shared";
 
 export type RentalPdfData = {
   clientName: string;
@@ -14,12 +16,10 @@ export type RentalPdfData = {
   actualReturnDate?: string | null;
   status: string;
   notes?: string | null;
-  organizationName: string;
+  organization: OrgBranding;
   createdAt: string;
 };
 
-const CLP = (n: number) =>
-  n.toLocaleString("es-CL", { style: "currency", currency: "CLP" });
 
 const STATUS_LABELS: Record<string, string> = {
   ACTIVE: "ACTIVO",
@@ -41,28 +41,8 @@ export function generateRentalPdf(data: RentalPdfData): jsPDF {
   const TEXT_MID: [number, number, number] = [71, 85, 105]; // slate-500
   const TEXT_LIGHT: [number, number, number] = [148, 163, 184]; // slate-400
 
-  const fmt = (iso: string) =>
-    new Date(iso).toLocaleDateString("es-CL", {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-    });
 
-  // ── HEADER BAND ─────────────────────────────────────────────────────────
-  doc.setFillColor(...PRIMARY);
-  doc.rect(0, 0, PAGE_W, 38, "F");
-
-  // Company name
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(22);
-  doc.setTextColor(255, 255, 255);
-  doc.text("CPAP OSORNO", MARGIN, 18);
-
-  // Website
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.setTextColor(191, 219, 254);
-  doc.text("https://cpaposorno.cl/", MARGIN, 24);
+  drawOrgHeader(doc, data.organization);
 
   // "CONTRATO DE ARRIENDO" label on right
   doc.setFontSize(10);
@@ -92,14 +72,14 @@ export function generateRentalPdf(data: RentalPdfData): jsPDF {
     doc.text(value, x, 50);
   };
 
-  dateLabel("Fecha de inicio", fmt(data.startDate), MARGIN);
+  dateLabel("Fecha de inicio", pdfLongDate(data.startDate), MARGIN);
   dateLabel(
     "Devolución esperada",
-    data.expectedReturnDate ? fmt(data.expectedReturnDate) : "Sin fecha límite",
+    data.expectedReturnDate ? pdfLongDate(data.expectedReturnDate) : "Sin fecha límite",
     MARGIN + 65
   );
   if (data.actualReturnDate) {
-    dateLabel("Devuelto el", fmt(data.actualReturnDate), MARGIN + 130);
+    dateLabel("Devuelto el", pdfLongDate(data.actualReturnDate), MARGIN + 130);
   } else {
     dateLabel("Estado", statusLabel, MARGIN + 130);
   }
@@ -160,13 +140,13 @@ export function generateRentalPdf(data: RentalPdfData): jsPDF {
       [
         data.productName,
         String(data.quantity),
-        CLP(data.dailyRate),
+        pdfCLP(data.dailyRate),
         String(weeks),
-        CLP(totalAmount),
+        pdfCLP(totalAmount),
       ],
     ],
     foot: [
-      ["", "", "", "TOTAL", CLP(totalAmount)],
+      ["", "", "", "TOTAL", pdfCLP(totalAmount)],
     ],
     headStyles: {
       fillColor: PRIMARY,
@@ -209,9 +189,9 @@ export function generateRentalPdf(data: RentalPdfData): jsPDF {
   // Period info box
   const boxPadding = 5;
   const endDateText = data.actualReturnDate
-    ? fmt(data.actualReturnDate)
+    ? pdfLongDate(data.actualReturnDate)
     : data.expectedReturnDate
-      ? fmt(data.expectedReturnDate)
+      ? pdfLongDate(data.expectedReturnDate)
       : "Sin definir";
 
   const boxH = 22;
@@ -229,7 +209,7 @@ export function generateRentalPdf(data: RentalPdfData): jsPDF {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(...TEXT_DARK);
-  doc.text(`Inicio:  ${fmt(data.startDate)}`, MARGIN + boxPadding, noteY + 13);
+  doc.text(`Inicio:  ${pdfLongDate(data.startDate)}`, MARGIN + boxPadding, noteY + 13);
   doc.text(`Fin:       ${endDateText}`, MARGIN + boxPadding, noteY + 18);
 
   noteY += boxH + 8;
@@ -277,19 +257,7 @@ export function generateRentalPdf(data: RentalPdfData): jsPDF {
   }
 
   // ── FOOTER ──────────────────────────────────────────────────────────────
-  const FOOTER_Y = 285;
-  doc.setFillColor(...PRIMARY);
-  doc.rect(0, FOOTER_Y, PAGE_W, 12, "F");
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(191, 219, 254);
-  doc.text(
-    `CPAP Osorno  |  Contrato de Arriendo  |  Generado el ${fmt(new Date().toISOString())}`,
-    PAGE_W / 2,
-    FOOTER_Y + 7.5,
-    { align: "center" }
-  );
+  drawFooter(doc, `${orgDisplayName(data.organization)}  |  Contrato de Arriendo  |  Generado el ${pdfLongDate(new Date().toISOString())}`);
 
   return doc;
 }

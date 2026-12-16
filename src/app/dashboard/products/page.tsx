@@ -21,6 +21,7 @@ import {
   ArrowUpDown,
   ChevronDown,
   ChevronRight,
+  Hash,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { formatCLP } from "@/lib/format";
 
 // ── Category config ──────────────────────────────────────────────────────────
 const CATEGORIES = [
@@ -71,6 +73,16 @@ function getCategoryConfig(key: string) {
 }
 
 // ── Types ────────────────────────────────────────────────────────────────────
+type ProductUnit = {
+  id: string;
+  serial_number: string | null;
+  lot_number: string | null;
+  expiration_date: string | null;
+  purchase_price: number;
+  status: string;
+  purchase_invoices: { invoice_number: string; supplier_name: string } | null;
+};
+
 type Product = {
   id: string;
   sku: string | null;
@@ -81,6 +93,7 @@ type Product = {
   purchase_price: number | null;
   current_stock: number;
   category: CategoryKey;
+  product_units?: ProductUnit[];
 };
 
 type ModalMode = "create" | "edit";
@@ -107,6 +120,7 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unitsModalProduct, setUnitsModalProduct] = useState<Product | null>(null);
 
   // Sorting & Grouping states
   const [groupBy, setGroupBy] = useState<"NONE" | "CATEGORY" | "BRAND">("NONE");
@@ -118,11 +132,13 @@ export default function ProductsPage() {
     setLoading(true);
     const { data, error } = await supabase
       .from("products")
-      .select("*")
+      .select(
+        `*, product_units(id, serial_number, lot_number, expiration_date, purchase_price, status, purchase_invoices(invoice_number, supplier_name))`
+      )
       .order("category")
       .order("name");
     if (error) setError(error.message);
-    else setProducts(data ?? []);
+    else setProducts((data ?? []) as unknown as Product[]);
     setLoading(false);
   }, [supabase]);
 
@@ -176,9 +192,18 @@ export default function ProductsPage() {
 
   // ── Filtering ─────────────────────────────────────────────────────────────
   const filtered = products.filter((p) => {
+    const q = search.toLowerCase();
     const matchSearch =
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      (p.sku?.toLowerCase().includes(search.toLowerCase()) ?? false);
+      !q ||
+      p.name.toLowerCase().includes(q) ||
+      (p.sku?.toLowerCase().includes(q) ?? false) ||
+      (p.brand?.toLowerCase().includes(q) ?? false) ||
+      (p.product_units?.some(
+        (u) =>
+          u.status !== "CANCELLED" &&
+          ((u.serial_number?.toLowerCase().includes(q) ?? false) ||
+            (u.lot_number?.toLowerCase().includes(q) ?? false))
+      ) ?? false);
     const matchCat = filterCategory === "ALL" || p.category === filterCategory;
     return matchSearch && matchCat;
   });
@@ -275,8 +300,6 @@ export default function ProductsPage() {
     (s, p) => s + (p.purchase_price ?? 0) * p.current_stock,
     0
   );
-  const CLP = (n: number) =>
-    n.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
 
   // ── Modal helpers ─────────────────────────────────────────────────────────
   function openCreate() {
@@ -382,12 +405,12 @@ export default function ProductsPage() {
         </Card>
         <Card className="p-4 bg-amber-500/5 border-amber-500/20">
           <p className="text-xs text-amber-400 font-medium">Valor de compra</p>
-          <p className="text-2xl font-bold text-amber-400 mt-1">{CLP(totalCost)}</p>
+          <p className="text-2xl font-bold text-amber-400 mt-1">{formatCLP(totalCost)}</p>
           <p className="text-xs text-amber-400/60 mt-0.5">precio compra × stock</p>
         </Card>
         <Card className="p-4 bg-emerald-500/5 border-emerald-500/20">
           <p className="text-xs text-emerald-400 font-medium">Valor de venta</p>
-          <p className="text-2xl font-bold text-emerald-400 mt-1">{CLP(totalValue)}</p>
+          <p className="text-2xl font-bold text-emerald-400 mt-1">{formatCLP(totalValue)}</p>
           <p className="text-xs text-emerald-400/60 mt-0.5">precio venta × stock</p>
         </Card>
       </div>
@@ -519,6 +542,23 @@ export default function ProductsPage() {
                             {product.description}
                           </p>
                         )}
+                        {(() => {
+                          const activeUnits = (product.product_units ?? []).filter(
+                            (u) => u.status !== "CANCELLED"
+                          );
+                          if (activeUnits.length === 0) return null;
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setUnitsModalProduct(product)}
+                              className="mt-1 inline-flex items-center gap-1 rounded-md border border-blue-500/20 bg-blue-500/10 px-1.5 py-0.5 text-[11px] font-medium text-blue-300 hover:bg-blue-500/20 transition-colors"
+                            >
+                              <Hash className="w-3 h-3" />
+                              {activeUnits.length}{" "}
+                              {activeUnits.length === 1 ? "serie / lote" : "series / lotes"}
+                            </button>
+                          );
+                        })()}
                       </TableCell>
                       <TableCell>
                         <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${cat.color}`}>
@@ -527,10 +567,17 @@ export default function ProductsPage() {
                         </div>
                       </TableCell>
                       <TableCell className="font-medium text-sm">
-                        {Number(product.unit_price).toLocaleString("es-CL", {
-                          style: "currency",
-                          currency: "CLP",
-                        })}
+                        <div>
+                          {Number(product.unit_price).toLocaleString("es-CL", {
+                            style: "currency",
+                            currency: "CLP",
+                          })}
+                        </div>
+                        {product.purchase_price !== null && Number(product.purchase_price) > 0 && (
+                          <div className="text-[11px] font-normal text-muted-foreground">
+                            Compra: {formatCLP(Number(product.purchase_price))}
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell className="text-center">
                         <div
@@ -617,11 +664,11 @@ export default function ProductsPage() {
                     </div>
                     <div>
                       <span className="text-xs font-medium text-muted-foreground/60 block">Valor compra</span>
-                      <span className="font-bold text-foreground">{CLP(group.totalCost)}</span>
+                      <span className="font-bold text-foreground">{formatCLP(group.totalCost)}</span>
                     </div>
                     <div>
                       <span className="text-xs font-medium text-muted-foreground/60 block">Valor venta</span>
-                      <span className="font-bold text-foreground text-emerald-500">{CLP(group.totalValue)}</span>
+                      <span className="font-bold text-foreground text-emerald-500">{formatCLP(group.totalValue)}</span>
                     </div>
                   </div>
                 </button>
@@ -660,6 +707,23 @@ export default function ProductsPage() {
                                       {product.description}
                                     </p>
                                   )}
+                                  {(() => {
+                                    const activeUnits = (product.product_units ?? []).filter(
+                                      (u) => u.status !== "CANCELLED"
+                                    );
+                                    if (activeUnits.length === 0) return null;
+                                    return (
+                                      <button
+                                        type="button"
+                                        onClick={() => setUnitsModalProduct(product)}
+                                        className="mt-1 inline-flex items-center gap-1 rounded-md border border-blue-500/20 bg-blue-500/10 px-1.5 py-0.5 text-[11px] font-medium text-blue-300 hover:bg-blue-500/20 transition-colors"
+                                      >
+                                        <Hash className="w-3 h-3" />
+                                        {activeUnits.length}{" "}
+                                        {activeUnits.length === 1 ? "serie / lote" : "series / lotes"}
+                                      </button>
+                                    );
+                                  })()}
                                 </TableCell>
                                 <TableCell>
                                   <div className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${cat.color}`}>
@@ -668,10 +732,17 @@ export default function ProductsPage() {
                                   </div>
                                 </TableCell>
                                 <TableCell className="font-medium text-sm">
-                                  {Number(product.unit_price).toLocaleString("es-CL", {
-                                    style: "currency",
-                                    currency: "CLP",
-                                  })}
+                                  <div>
+                                    {Number(product.unit_price).toLocaleString("es-CL", {
+                                      style: "currency",
+                                      currency: "CLP",
+                                    })}
+                                  </div>
+                                  {product.purchase_price !== null && Number(product.purchase_price) > 0 && (
+                                    <div className="text-[11px] font-normal text-muted-foreground">
+                                      Compra: {formatCLP(Number(product.purchase_price))}
+                                    </div>
+                                  )}
                                 </TableCell>
                                 <TableCell className="text-center">
                                   <div
@@ -875,6 +946,76 @@ export default function ProductsPage() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+      {/* Series / Lotes Dialog */}
+      <Dialog
+        open={!!unitsModalProduct}
+        onOpenChange={(open) => !open && setUnitsModalProduct(null)}
+      >
+        <DialogContent className="sm:max-w-[680px] max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Hash className="w-5 h-5 text-blue-400" />
+              Series, Lotes y Vencimientos
+            </DialogTitle>
+            {unitsModalProduct && (
+              <p className="text-xs text-muted-foreground">
+                {unitsModalProduct.brand ? `${unitsModalProduct.brand} · ` : ""}
+                {unitsModalProduct.name} ({unitsModalProduct.sku ?? "Sin SKU"})
+              </p>
+            )}
+          </DialogHeader>
+
+          {unitsModalProduct && (
+            <div className="rounded-lg border border-border overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-xs">N° Serie</TableHead>
+                    <TableHead className="text-xs">Lote</TableHead>
+                    <TableHead className="text-xs">Vencimiento</TableHead>
+                    <TableHead className="text-xs text-right">Valor compra</TableHead>
+                    <TableHead className="text-xs">Factura</TableHead>
+                    <TableHead className="text-xs">Estado</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(unitsModalProduct.product_units ?? [])
+                    .filter((u) => u.status !== "CANCELLED")
+                    .map((u) => (
+                      <TableRow key={u.id}>
+                        <TableCell className="font-mono text-xs font-medium text-blue-300">
+                          {u.serial_number || "—"}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs text-muted-foreground">
+                          {u.lot_number || "—"}
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          {u.expiration_date || "Sin venc."}
+                        </TableCell>
+                        <TableCell className="text-xs text-right tabular-nums">
+                          {formatCLP(Number(u.purchase_price))}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {u.purchase_invoices
+                            ? `N° ${u.purchase_invoices.invoice_number}`
+                            : "—"}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                          >
+                            {u.status === "IN_STOCK" ? "En bodega" : u.status}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

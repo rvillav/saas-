@@ -20,6 +20,9 @@ import {
   Send,
 } from "lucide-react";
 import { downloadQuotePdf } from "@/lib/pdf/generateQuotePdf";
+import { useOrganization } from "@/components/RoleProvider";
+import { orgContactLines, orgDisplayName, orgOrFallback } from "@/lib/organization";
+import { formatCLP } from "@/lib/format";
 
 type QuoteDetail = {
   id: string;
@@ -50,8 +53,6 @@ const STATUS_CFG: Record<string, { label: string; color: string; icon: typeof Cl
   REJECTED: { label: "Rechazada", color: "bg-red-500/10 text-red-400 border border-red-500/20", icon: XCircle },
 };
 
-const CLP = (n: number) =>
-  n.toLocaleString("es-CL", { style: "currency", currency: "CLP" });
 
 export default function QuoteDetailPage() {
   const [supabase] = useState(() => createClient());
@@ -61,7 +62,8 @@ export default function QuoteDetailPage() {
 
   const [quote, setQuote] = useState<QuoteDetail | null>(null);
   const [qItems, setQItems] = useState<QuoteItemDetail[]>([]);
-  const [orgName, setOrgName] = useState("CPAP Osorno");
+  const organization = orgOrFallback(useOrganization());
+  const orgName = orgDisplayName(organization);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [sentOk, setSentOk] = useState(false);
@@ -79,23 +81,6 @@ export default function QuoteDetailPage() {
       .from("quote_items")
       .select("id, quantity, unit_price, description, products(name)")
       .eq("quote_id", quoteId);
-
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      const { data: profile } = await supabase
-        .from("users")
-        .select("organization_id")
-        .eq("id", user.id)
-        .single();
-      if (profile) {
-        const { data: org } = await supabase
-          .from("organizations")
-          .select("name")
-          .eq("id", profile.organization_id)
-          .single();
-        if (org) setOrgName("CPAP Osorno");
-      }
-    }
 
     setQuote(q ?? null);
     setQItems((items as unknown as QuoteItemDetail[]) ?? []);
@@ -138,7 +123,7 @@ export default function QuoteDetailPage() {
     createdAt: quote.created_at,
     validUntil: quote.valid_until,
     notes: quote.notes,
-    organizationName: orgName,
+    organization,
     items: qItems.map((i) => ({
       name: i.products?.name ?? "Producto",
       description: i.description,
@@ -173,7 +158,7 @@ export default function QuoteDetailPage() {
           toEmail: quote.client_email,
           toName: quote.client_name,
           quoteNumber: quote.quote_number,
-          organizationName: orgName,
+          organizationName: orgDisplayName(organization),
           totalAmount: quote.total_amount,
           pdfBase64,
         }),
@@ -247,7 +232,9 @@ export default function QuoteDetailPage() {
           <div>
             <p className="text-blue-200 text-xs font-medium tracking-widest uppercase mb-1">Empresa</p>
             <h1 className="text-2xl font-bold text-white uppercase tracking-tight">{orgName}</h1>
-            <p className="text-blue-200 text-sm mt-1 hover:text-white transition-colors"><a href="https://cpaposorno.cl/" target="_blank" rel="noreferrer">https://cpaposorno.cl/</a></p>
+            {orgContactLines(organization).map((line) => (
+              <p key={line} className="text-blue-200 text-sm mt-1">{line}</p>
+            ))}
           </div>
           <div className="text-right">
             <p className="text-blue-200 text-xs font-medium tracking-widest uppercase mb-1">Cotización</p>
@@ -324,9 +311,9 @@ export default function QuoteDetailPage() {
                     )}
                   </td>
                   <td className="px-4 py-3 text-center text-slate-600">{item.quantity}</td>
-                  <td className="px-4 py-3 text-right text-slate-600">{CLP(Number(item.unit_price))}</td>
+                  <td className="px-4 py-3 text-right text-slate-600">{formatCLP(Number(item.unit_price))}</td>
                   <td className="px-4 py-3 text-right font-medium text-slate-800">
-                    {CLP(item.quantity * Number(item.unit_price))}
+                    {formatCLP(item.quantity * Number(item.unit_price))}
                   </td>
                 </tr>
               ))}
@@ -337,15 +324,15 @@ export default function QuoteDetailPage() {
           <div className="mt-4 ml-auto w-72 space-y-1.5 text-sm">
             <div className="flex justify-between text-slate-500 pb-1">
               <span>Subtotal (neto)</span>
-              <span>{CLP(subtotal)}</span>
+              <span>{formatCLP(subtotal)}</span>
             </div>
             <div className="flex justify-between text-slate-500">
               <span>IVA (19%)</span>
-              <span>{CLP(iva)}</span>
+              <span>{formatCLP(iva)}</span>
             </div>
             <div className="flex justify-between font-bold text-lg text-slate-800 pt-2 border-t-2 border-blue-700">
               <span>TOTAL</span>
-              <span className="text-blue-700">{CLP(total)}</span>
+              <span className="text-blue-700">{formatCLP(total)}</span>
             </div>
           </div>
         </div>

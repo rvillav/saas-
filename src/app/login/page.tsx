@@ -7,8 +7,9 @@ import {
   Mail,
   Lock,
   ArrowRight,
-  Activity,
 } from "lucide-react";
+import Link from "next/link";
+import { Logo } from "@/components/brand/Logo";
 import { CosmicBackground } from "@/components/CosmicBackground";
 
 export default function LoginPage() {
@@ -25,15 +26,9 @@ export default function LoginPage() {
       <CosmicBackground />
 
       <div className="relative w-full max-w-md z-10">
-        {/* Logo */}
-        <div className="flex items-center justify-center gap-3 mb-8">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25">
-            <Activity className="w-7 h-7 text-white" />
-          </div>
-          <span className="text-2xl font-bold text-white tracking-tight">
-            MedStock
-          </span>
-        </div>
+        <Link href="/" className="flex justify-center mb-8" aria-label="Volver al inicio">
+          <Logo size="lg" />
+        </Link>
 
         {/* Card */}
         <div className="bg-card backdrop-blur-xl border border-border rounded-2xl p-8 shadow-2xl card-shine">
@@ -112,7 +107,13 @@ export default function LoginPage() {
 
           <div className="mt-6 text-center">
             <p className="text-slate-500 text-xs">
-              El acceso es solo por invitación. Contacta a tu administrador.
+              El acceso es por invitación de tu administrador.
+            </p>
+            <p className="text-slate-400 text-sm mt-3">
+              ¿Tu empresa aún no usa MedStock?{" "}
+              <Link href="/#demo" className="font-medium text-blue-400 hover:text-blue-300">
+                Solicita una demo
+              </Link>
             </p>
           </div>
         </div>

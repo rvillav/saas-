@@ -2,7 +2,7 @@
 
 # MedStock — SaaS de Gestión Médica
 
-Multi-tenant SaaS para gestión de inventario médico, ventas, cotizaciones y arriendos. Marca: **CPAP Osorno**.
+Multi-tenant SaaS para gestión de inventario médico, ventas, cotizaciones y arriendos. Producto: **MedStock** (CPAP Osorno es una organización cliente; sus datos de marca viven en `organizations`, no en el código).
 
 ## Stack
 
@@ -41,7 +41,8 @@ VIEWER(1) → USER(2) → ADMIN(3) → SUPER_ADMIN(4)
 
 ```
 src/app/
-├── page.tsx                    Landing/root
+├── page.tsx                    Landing pública de venta (hero, módulos, FAQ, form de demo)
+├── opengraph-image.tsx         Imagen OG generada; robots.ts y sitemap.ts junto a ella
 ├── login/page.tsx              Login
 ├── auth/confirm/route.ts       Callback email confirmation
 ├── api/health/route.ts         Health check
@@ -67,6 +68,8 @@ src/app/
 │       └── ReportFilters.tsx   Selectores mes/año (Client Component)
 └── actions/
     ├── auth.ts
+    ├── demo.ts                 Solicitud de demo desde la landing (RPC submit_demo_request)
+    ├── organization.ts         Edición de datos de la empresa (ADMIN+)
     ├── sales.ts
     ├── quotes.ts
     ├── rentals.ts
@@ -86,6 +89,27 @@ Definida en `src/app/dashboard/layout.tsx` como `navEntries`. Orden de grupos e 
 - Reportes y Administración como hojas independientes
 
 Al cambiar el orden en el sidebar, modificar únicamente el array `navEntries` en `layout.tsx`.
+
+## Landing y marketing (`/`)
+
+- `/` es pública (`PUBLIC_EXACT_PATHS` en `src/proxy.ts`); si hay sesión muestra "Ir al panel" en vez de redirigir.
+- Componentes en `src/components/marketing/`; logo compartido en `src/components/brand/Logo.tsx`.
+- Formulario de demo → `submitDemoRequest` → RPC `submit_demo_request()` (`SECURITY DEFINER`, `GRANT` a `anon`): valida email y limita a 1 envío por email cada 10 min. Honeypot `website`. La tabla `demo_requests` solo es legible por SUPER_ADMIN; `anon` no tiene permisos directos sobre ella.
+- Copy: no inventar testimonios, logos de clientes ni métricas. Los mockups usan datos de ejemplo.
+- URL base para metadata/OG/sitemap: `NEXT_PUBLIC_APP_URL` (`src/lib/site.ts`).
+
+## Marca por organización
+
+- Columnas en `organizations`: `legal_name, rut, website, phone, email, address, logo_url` (migración `20261001000000`).
+- `RoleProvider` carga la organización; usar `useOrganization()` en Client Components. Helpers en `src/lib/organization.ts` (`orgDisplayName`, `orgContactLines`, `orgOrFallback`).
+- PDFs: encabezado y pie vía `drawOrgHeader` / `drawFooter` de `src/lib/pdf/shared.ts`. Nunca escribir nombres de clientes fijos en el código.
+- La Edge Function `send-quote-email` sigue recibiendo `organizationName` (string).
+- Edición en `/dashboard/admin` → "Datos de la empresa".
+
+## Utilidades compartidas
+
+- Moneda y fechas: `formatCLP`, `formatCLPCompact`, `formatDate`, `formatPercentChange` en `src/lib/format.ts`. No redefinir formateadores locales.
+- UI del dashboard: `PageHeader`, `StatCard`, `EmptyState` en `src/components/dashboard/`.
 
 ## Módulo de Bodega (`/dashboard/products`)
 
@@ -196,3 +220,4 @@ Configurado en `next.config.ts` con `withSentryConfig`. Incluye dominios Supabas
 | Sentry observability | ✅ Configurado (DSN pendiente en .env.local) |
 | Rate limiting Upstash | ✅ Activo (`concise-ray-152709.upstash.io`) |
 | Deploy Vercel | ⏳ Pendiente |
+| Migración `20261001000000` (marca por org + demo_requests) | ⏳ Pendiente de `supabase db push` |

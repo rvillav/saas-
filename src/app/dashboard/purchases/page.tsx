@@ -5,7 +5,7 @@ import {
   createPurchaseInvoice,
   cancelPurchaseInvoice,
 } from "@/app/actions/purchases";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useUserRole } from "@/components/RoleProvider";
 import { hasMinRole } from "@/lib/roles";
 import { friendlyError } from "@/lib/errors";
@@ -21,7 +21,18 @@ import {
   Ban,
   FileInput,
   Building2,
+  FileUp,
+  QrCode,
+  Hash,
+  CheckCircle2,
+  Truck,
 } from "lucide-react";
+import { SiiBarcodeScanner } from "@/components/purchases/SiiBarcodeScanner";
+import type {
+  ParsedPurchaseInvoice,
+  ParsedSiiTed,
+  ParsedUnitTrace,
+} from "@/lib/purchases/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,15 +60,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { formatCLP } from "@/lib/format";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
+
+type ProductUnitRow = {
+  id: string;
+  serial_number: string | null;
+  lot_number: string | null;
+  expiration_date: string | null;
+  status: string;
+};
 
 type InvoiceItem = {
   id: string;
   product_id: string;
   quantity: number;
   unit_purchase_price: number;
+  supplier_code?: string | null;
   products: { name: string; sku: string | null; category: string } | null;
+  product_units?: ProductUnitRow[];
 };
 
 type PurchaseInvoice = {
@@ -69,19 +91,25 @@ type PurchaseInvoice = {
   subtotal: number;
   tax_amount: number;
   total_amount: number;
+  shipping_cost?: number;
   status: string;
   notes: string | null;
   created_at: string;
   purchase_invoice_items: InvoiceItem[];
 };
 
+type LineItemUnit = ParsedUnitTrace & { _uid: string };
+
 type LineItem = {
   _id: string;
+  supplier_code: string;
   product_name: string;
   brand: string;
   category: string;
   quantity: number;
   unit_purchase_price: number;
+  units: LineItemUnit[];
+  showUnits?: boolean;
 };
 
 /* ─── Constants ─────────────────────────────────────────────────────────── */
@@ -91,10 +119,11 @@ const EMPTY_FORM = {
   supplier_name: "",
   supplier_rut: "",
   purchase_date: new Date().toISOString().split("T")[0],
+  shipping_cost: 0,
   notes: "",
 };
 
-const BRANDS = ["ResMed", "Philips", "Yuwell"] as const;
+const BRANDS = ["ResMed", "Philips", "Yuwell", "Otros"] as const;
 
 const CATEGORIES = [
   { key: "MASCARILLA", label: "Mascarilla" },
@@ -110,20 +139,24 @@ const CATEGORY_LABELS: Record<string, string> = {
   OTROS: "Otros",
 };
 
-const fmt = (n: number) =>
-  n.toLocaleString("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  });
 
 const newLineItem = (): LineItem => ({
   _id: crypto.randomUUID(),
+  supplier_code: "",
   product_name: "",
   brand: "ResMed",
   category: "MASCARILLA",
   quantity: 1,
   unit_purchase_price: 0,
+  units: [],
+  showUnits: false,
+});
+
+const newUnitRow = (): LineItemUnit => ({
+  _uid: crypto.randomUUID(),
+  serial_number: "",
+  lot_number: "",
+  expiration_date: "",
 });
 
 /* ─── Component ─────────────────────────────────────────────────────────── */
@@ -149,6 +182,17 @@ export default function PurchasesPage() {
   const [saving, setSaving] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
+  // PDF & SII PDF417 import state
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
+  const [parsingPdf, setParsingPdf] = useState(false);
+  const [parseNotice, setParseNotice] = useState<{
+    provider?: string;
+    message: string;
+    warnings?: string[];
+    siiTotal?: number;
+  } | null>(null);
+  const [showScanner, setShowScanner] = useState(false);
+
   /* ── Data fetching ─────────────────────────────────────────── */
 
   const fetchData = useCallback(async () => {
@@ -159,10 +203,11 @@ export default function PurchasesPage() {
       .from("purchase_invoices")
       .select(
         `id, invoice_number, supplier_name, supplier_rut, purchase_date,
-         subtotal, tax_amount, total_amount, status, notes, created_at,
+         subtotal, tax_amount, total_amount, shipping_cost, status, notes, created_at,
          purchase_invoice_items(
-           id, product_id, quantity, unit_purchase_price,
-           products(name, sku, category)
+           id, product_id, quantity, unit_purchase_price, supplier_code,
+           products(name, sku, category),
+           product_units(id, serial_number, lot_number, expiration_date, status)
          )`
       )
       .order("created_at", { ascending: false });
@@ -186,12 +231,107 @@ export default function PurchasesPage() {
     });
     setLineItems([newLineItem()]);
     setActionError("");
+    setParseNotice(null);
     setShowCreate(true);
   }
 
   function closeCreate() {
     setShowCreate(false);
     setActionError("");
+    setParseNotice(null);
+  }
+
+  async function handlePdfFile(file: File) {
+    setActionError("");
+    setParseNotice(null);
+    setParsingPdf(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/purchases/parse-pdf", {
+        method: "POST",
+        body: fd,
+      });
+      const json = (await res.json()) as {
+        ok: boolean;
+        data?: ParsedPurchaseInvoice;
+        error?: string;
+      };
+      if (!res.ok || !json.ok || !json.data) {
+        setActionError(json.error ?? "No se pudo leer la factura PDF.");
+        return;
+      }
+
+      const d = json.data;
+      setForm((prev) => ({
+        ...prev,
+        supplier_name: d.supplier_name || prev.supplier_name,
+        supplier_rut: d.supplier_rut || prev.supplier_rut,
+        invoice_number: d.invoice_number || prev.invoice_number,
+        purchase_date: d.purchase_date || prev.purchase_date,
+        shipping_cost: d.shipping_cost || 0,
+        notes: d.shipping_description
+          ? `Incluye despacho: ${d.shipping_description}`
+          : prev.notes,
+      }));
+
+      if (d.items.length > 0) {
+        setLineItems(
+          d.items.map((it) => ({
+            _id: crypto.randomUUID(),
+            supplier_code: it.supplier_code,
+            product_name: it.product_name,
+            brand: (BRANDS as readonly string[]).includes(it.brand) ? it.brand : "Otros",
+            category: it.category,
+            quantity: it.quantity,
+            unit_purchase_price: it.unit_purchase_price,
+            units: it.units.map((u) => ({
+              _uid: crypto.randomUUID(),
+              serial_number: u.serial_number,
+              lot_number: u.lot_number,
+              expiration_date: u.expiration_date,
+            })),
+            showUnits: it.units.length > 0,
+          }))
+        );
+      }
+
+      const serialCount = d.items.reduce(
+        (acc, it) => acc + it.units.filter((u) => u.serial_number).length,
+        0
+      );
+      setParseNotice({
+        provider: d.provider,
+        message:
+          d.provider === "GENERIC"
+            ? "Cabecera extraída desde PDF."
+            : `Factura ${d.provider} leída: ${d.items.length} producto(s), ${serialCount} serie(s) detectadas.`,
+        warnings: d.warnings,
+        siiTotal: d.total_amount || undefined,
+      });
+    } catch {
+      setActionError("Error de red al procesar el PDF.");
+    } finally {
+      setParsingPdf(false);
+      if (pdfInputRef.current) pdfInputRef.current.value = "";
+    }
+  }
+
+  function handleSiiTedDecoded(ted: ParsedSiiTed) {
+    setActionError("");
+    setForm((prev) => ({
+      ...prev,
+      supplier_name: ted.supplier_name || prev.supplier_name,
+      supplier_rut: ted.supplier_rut || prev.supplier_rut,
+      invoice_number: ted.invoice_number || prev.invoice_number,
+      purchase_date: ted.purchase_date || prev.purchase_date,
+    }));
+    setParseNotice((prev) => ({
+      provider: prev?.provider ?? "SII PDF417",
+      message: `Timbre SII leído — Factura N° ${ted.invoice_number} · Total SII: ${formatCLP(ted.total_amount)}${ted.first_item ? ` · 1er ítem: ${ted.first_item}` : ""}`,
+      warnings: prev?.warnings,
+      siiTotal: ted.total_amount || prev?.siiTotal,
+    }));
   }
 
   function addLineItem() {
@@ -202,7 +342,11 @@ export default function PurchasesPage() {
     setLineItems((prev) => prev.filter((i) => i._id !== id));
   }
 
-  function updateLineItem(id: string, field: keyof Omit<LineItem, "_id">, value: string | number) {
+  function updateLineItem(
+    id: string,
+    field: keyof Omit<LineItem, "_id" | "units">,
+    value: string | number | boolean
+  ) {
     setLineItems((prev) =>
       prev.map((item) =>
         item._id === id ? { ...item, [field]: value } : item
@@ -210,12 +354,53 @@ export default function PurchasesPage() {
     );
   }
 
+  function addUnitToItem(itemId: string) {
+    setLineItems((prev) =>
+      prev.map((item) =>
+        item._id === itemId
+          ? { ...item, showUnits: true, units: [...item.units, newUnitRow()] }
+          : item
+      )
+    );
+  }
+
+  function updateItemUnit(
+    itemId: string,
+    uid: string,
+    field: keyof ParsedUnitTrace,
+    value: string
+  ) {
+    setLineItems((prev) =>
+      prev.map((item) =>
+        item._id === itemId
+          ? {
+              ...item,
+              units: item.units.map((u) =>
+                u._uid === uid ? { ...u, [field]: value } : u
+              ),
+            }
+          : item
+      )
+    );
+  }
+
+  function removeItemUnit(itemId: string, uid: string) {
+    setLineItems((prev) =>
+      prev.map((item) =>
+        item._id === itemId
+          ? { ...item, units: item.units.filter((u) => u._uid !== uid) }
+          : item
+      )
+    );
+  }
+
   /* ── Computed totals ───────────────────────────────────────── */
 
-  const itemsTotal = lineItems.reduce(
+  const itemsOnlyTotal = lineItems.reduce(
     (sum, i) => sum + i.quantity * i.unit_purchase_price,
     0
   );
+  const itemsTotal = itemsOnlyTotal + (Number(form.shipping_cost) || 0);
   const itemsSubtotal = Math.round(itemsTotal / 1.19);
   const itemsTax = itemsTotal - itemsSubtotal;
 
@@ -243,13 +428,27 @@ export default function PurchasesPage() {
       supplier_name: form.supplier_name,
       supplier_rut: form.supplier_rut || null,
       purchase_date: form.purchase_date,
+      shipping_cost: Number(form.shipping_cost) || 0,
       notes: form.notes || null,
       items: validItems.map((i) => ({
+        supplier_code: i.supplier_code.trim(),
         product_name: i.product_name.trim(),
         brand: i.brand,
         category: i.category as "MASCARILLA" | "CPAP" | "TUBO_CALEFACCIONADO" | "OTROS",
         quantity: i.quantity,
         unit_purchase_price: i.unit_purchase_price,
+        units: i.units
+          .filter(
+            (u) =>
+              u.serial_number.trim() ||
+              u.lot_number.trim() ||
+              u.expiration_date.trim()
+          )
+          .map((u) => ({
+            serial_number: u.serial_number.trim(),
+            lot_number: u.lot_number.trim(),
+            expiration_date: u.expiration_date.trim(),
+          })),
       })),
     });
     setSaving(false);
@@ -333,7 +532,7 @@ export default function PurchasesPage() {
           },
           {
             label: "Invertido este mes",
-            value: fmt(monthTotal),
+            value: formatCLP(monthTotal),
             color: "from-emerald-500 to-emerald-600",
             shadow: "shadow-emerald-500/20",
           },
@@ -463,7 +662,7 @@ export default function PurchasesPage() {
 
                         {/* Total */}
                         <TableCell className="text-right font-semibold tabular-nums">
-                          {fmt(Number(inv.total_amount))}
+                          {formatCLP(Number(inv.total_amount))}
                         </TableCell>
 
                         {/* Status */}
@@ -550,13 +749,42 @@ export default function PurchasesPage() {
                                       return (
                                         <tr
                                           key={item.id}
-                                          className="border-b border-border/30 last:border-0 hover:bg-muted/10"
+                                          className="border-b border-border/30 last:border-0 hover:bg-muted/10 align-top"
                                         >
                                           <td className="px-4 py-2 font-mono text-xs text-muted-foreground">
-                                            {prod?.sku ?? "—"}
+                                            <div>{prod?.sku ?? "—"}</div>
+                                            {item.supplier_code && (
+                                              <div className="text-[10px] text-slate-500">
+                                                Prov: {item.supplier_code}
+                                              </div>
+                                            )}
                                           </td>
                                           <td className="px-4 py-2 font-medium">
-                                            {prod?.name ?? "Producto eliminado"}
+                                            <div>{prod?.name ?? "Producto eliminado"}</div>
+                                            {item.product_units && item.product_units.length > 0 && (
+                                              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                                {item.product_units.map((u) => (
+                                                  <span
+                                                    key={u.id}
+                                                    className="inline-flex items-center gap-1 rounded-md border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-[11px] font-mono text-blue-300"
+                                                  >
+                                                    {u.serial_number && (
+                                                      <span>S/N: {u.serial_number}</span>
+                                                    )}
+                                                    {u.lot_number && (
+                                                      <span className="text-slate-400">
+                                                        {u.serial_number ? "· " : ""}Lote: {u.lot_number}
+                                                      </span>
+                                                    )}
+                                                    {u.expiration_date && (
+                                                      <span className="text-amber-300/90">
+                                                        · Venc: {u.expiration_date}
+                                                      </span>
+                                                    )}
+                                                  </span>
+                                                ))}
+                                              </div>
+                                            )}
                                           </td>
                                           <td className="px-4 py-2 text-muted-foreground text-xs">
                                             {CATEGORY_LABELS[prod?.category ?? ""] ??
@@ -566,10 +794,10 @@ export default function PurchasesPage() {
                                             {item.quantity}
                                           </td>
                                           <td className="px-4 py-2 text-right tabular-nums">
-                                            {fmt(Number(item.unit_purchase_price))}
+                                            {formatCLP(Number(item.unit_purchase_price))}
                                           </td>
                                           <td className="px-4 py-2 text-right tabular-nums font-medium">
-                                            {fmt(
+                                            {formatCLP(
                                               item.quantity *
                                                 Number(item.unit_purchase_price)
                                             )}
@@ -579,6 +807,19 @@ export default function PurchasesPage() {
                                     })}
                                   </tbody>
                                   <tfoot>
+                                    {Number(inv.shipping_cost ?? 0) > 0 && (
+                                      <tr className="bg-muted/15 border-t border-border/50">
+                                        <td
+                                          colSpan={5}
+                                          className="px-4 py-2 text-right text-xs text-muted-foreground"
+                                        >
+                                          Despacho / Envío (IVA inc.)
+                                        </td>
+                                        <td className="px-4 py-2 text-right text-xs text-muted-foreground tabular-nums">
+                                          {formatCLP(Number(inv.shipping_cost))}
+                                        </td>
+                                      </tr>
+                                    )}
                                     <tr className="bg-muted/20 border-t border-border/50">
                                       <td
                                         colSpan={5}
@@ -587,7 +828,7 @@ export default function PurchasesPage() {
                                         Neto (sin IVA)
                                       </td>
                                       <td className="px-4 py-2 text-right text-xs text-muted-foreground tabular-nums">
-                                        {fmt(Number(inv.subtotal))}
+                                        {formatCLP(Number(inv.subtotal))}
                                       </td>
                                     </tr>
                                     <tr className="bg-muted/20">
@@ -598,7 +839,7 @@ export default function PurchasesPage() {
                                         IVA (19%)
                                       </td>
                                       <td className="px-4 py-2 text-right text-xs text-muted-foreground tabular-nums">
-                                        {fmt(Number(inv.tax_amount))}
+                                        {formatCLP(Number(inv.tax_amount))}
                                       </td>
                                     </tr>
                                     <tr className="bg-muted/30 border-t border-border/50">
@@ -609,7 +850,7 @@ export default function PurchasesPage() {
                                         Total IVA incluido
                                       </td>
                                       <td className="px-4 py-2 text-right font-bold tabular-nums">
-                                        {fmt(Number(inv.total_amount))}
+                                        {formatCLP(Number(inv.total_amount))}
                                       </td>
                                     </tr>
                                   </tfoot>
@@ -630,7 +871,7 @@ export default function PurchasesPage() {
 
       {/* ── Create Dialog ─────────────────────────────────────── */}
       <Dialog open={showCreate} onOpenChange={(open) => !open && closeCreate()}>
-        <DialogContent className="sm:max-w-[720px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[880px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <PackagePlus className="w-5 h-5 text-emerald-400" />
@@ -639,13 +880,87 @@ export default function PurchasesPage() {
           </DialogHeader>
 
           <form onSubmit={handleCreate} className="space-y-6">
+            {/* ── Carga automática: PDF o Timbre SII (PDF417) ── */}
+            <div className="rounded-xl border border-dashed border-emerald-500/30 bg-emerald-500/5 p-4 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-white">
+                    Carga automática de factura
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Sube el PDF de ISTEC o RespiLife para extraer productos, precios,
+                    series, lotes y vencimientos automáticamente, o lee el timbre SII.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={parsingPdf}
+                    onClick={() => pdfInputRef.current?.click()}
+                    className="gap-1.5 border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                  >
+                    {parsingPdf ? (
+                      <span className="w-3.5 h-3.5 border-2 border-emerald-300/30 border-t-emerald-300 rounded-full animate-spin" />
+                    ) : (
+                      <FileUp className="w-4 h-4" />
+                    )}
+                    {parsingPdf ? "Leyendo PDF…" : "Cargar PDF"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowScanner(true)}
+                    className="gap-1.5 border-blue-500/40 bg-blue-500/10 text-blue-300 hover:bg-blue-500/20"
+                  >
+                    <QrCode className="w-4 h-4" />
+                    Leer código SII
+                  </Button>
+                  <input
+                    ref={pdfInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handlePdfFile(file);
+                    }}
+                  />
+                </div>
+              </div>
+
+              {parseNotice && (
+                <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200 space-y-1">
+                  <div className="flex items-center gap-2 font-medium">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>{parseNotice.message}</span>
+                    {parseNotice.siiTotal ? (
+                      <Badge
+                        variant="outline"
+                        className="ml-auto border-emerald-400/30 text-emerald-300 text-[10px]"
+                      >
+                        Total factura: {formatCLP(parseNotice.siiTotal)}
+                      </Badge>
+                    ) : null}
+                  </div>
+                  {parseNotice.warnings?.map((w, idx) => (
+                    <p key={idx} className="text-amber-300 pl-6">
+                      • {w}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* ── Datos del proveedor ──────────────────────── */}
             <div className="space-y-4">
               <h3 className="text-sm font-semibold text-white/70 uppercase tracking-wide">
                 Datos del proveedor
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
                   <Label htmlFor="supplier_name">
                     Proveedor <span className="text-destructive">*</span>
                   </Label>
@@ -676,7 +991,7 @@ export default function PurchasesPage() {
                   </Label>
                   <Input
                     id="invoice_number"
-                    placeholder="Ej: 001234"
+                    placeholder="Ej: 58583"
                     value={form.invoice_number}
                     onChange={(e) =>
                       setForm((f) => ({
@@ -704,19 +1019,37 @@ export default function PurchasesPage() {
                     required
                   />
                 </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="notes">Notas</Label>
-                <textarea
-                  id="notes"
-                  rows={2}
-                  placeholder="Observaciones opcionales…"
-                  value={form.notes}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, notes: e.target.value }))
-                  }
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-                />
+                <div className="space-y-1.5">
+                  <Label htmlFor="shipping_cost" className="flex items-center gap-1.5">
+                    <Truck className="w-3.5 h-3.5 text-muted-foreground" />
+                    Despacho / Envío (IVA inc.)
+                  </Label>
+                  <Input
+                    id="shipping_cost"
+                    type="number"
+                    min={0}
+                    step={1}
+                    placeholder="$0"
+                    value={form.shipping_cost || ""}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        shipping_cost: parseFloat(e.target.value) || 0,
+                      }))
+                    }
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="notes">Notas</Label>
+                  <Input
+                    id="notes"
+                    placeholder="Observaciones opcionales…"
+                    value={form.notes}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, notes: e.target.value }))
+                    }
+                  />
+                </div>
               </div>
             </div>
 
@@ -724,7 +1057,7 @@ export default function PurchasesPage() {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-white/70 uppercase tracking-wide">
-                  Productos comprados
+                  Productos comprados ({lineItems.length})
                 </h3>
                 <Button
                   type="button"
@@ -739,135 +1072,276 @@ export default function PurchasesPage() {
               </div>
 
               {/* Line items header */}
-              <div className="hidden sm:grid grid-cols-[110px_1fr_120px_68px_130px_32px] gap-2 px-1">
+              <div className="hidden sm:grid grid-cols-[105px_1fr_118px_64px_125px_32px] gap-2 px-2">
                 <span className="text-xs text-muted-foreground">Marca</span>
                 <span className="text-xs text-muted-foreground">Nombre producto</span>
                 <span className="text-xs text-muted-foreground">Categoría</span>
                 <span className="text-xs text-muted-foreground text-center">Cant.</span>
                 <span className="text-xs text-muted-foreground text-right">
-                  Precio compra (IVA inc.)
+                  Compra (IVA inc.)
                 </span>
                 <span />
               </div>
 
-              <div className="space-y-2">
-                {lineItems.map((item) => (
-                  <div
-                    key={item._id}
-                    className="grid grid-cols-1 sm:grid-cols-[110px_1fr_120px_68px_130px_32px] gap-2 items-center p-2 rounded-lg border border-border/50 bg-muted/20"
-                  >
-                    {/* Brand */}
-                    <Select
-                      value={item.brand}
-                      onValueChange={(v) =>
-                        updateLineItem(item._id, "brand", v ?? "ResMed")
-                      }
+              <div className="space-y-2.5">
+                {lineItems.map((item) => {
+                  const unitCount = item.units.filter(
+                    (u) => u.serial_number || u.lot_number || u.expiration_date
+                  ).length;
+
+                  return (
+                    <div
+                      key={item._id}
+                      className="rounded-lg border border-border/50 bg-muted/20 p-2.5 space-y-2"
                     >
-                      <SelectTrigger className="h-9">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {BRANDS.map((b) => (
-                          <SelectItem key={b} value={b}>
-                            {b}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      <div className="grid grid-cols-1 sm:grid-cols-[105px_1fr_118px_64px_125px_32px] gap-2 items-center">
+                        {/* Brand */}
+                        <Select
+                          value={item.brand}
+                          onValueChange={(v) =>
+                            updateLineItem(item._id, "brand", v ?? "ResMed")
+                          }
+                        >
+                          <SelectTrigger className="h-9">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {BRANDS.map((b) => (
+                              <SelectItem key={b} value={b}>
+                                {b}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
 
-                    {/* Product name */}
-                    <Input
-                      placeholder="Nombre del producto…"
-                      className="h-9"
-                      value={item.product_name}
-                      onChange={(e) =>
-                        updateLineItem(item._id, "product_name", e.target.value)
-                      }
-                    />
+                        {/* Product name */}
+                        <Input
+                          placeholder="Nombre del producto…"
+                          className="h-9"
+                          value={item.product_name}
+                          onChange={(e) =>
+                            updateLineItem(item._id, "product_name", e.target.value)
+                          }
+                        />
 
-                    {/* Category */}
-                    <Select
-                      value={item.category}
-                      onValueChange={(v) =>
-                        updateLineItem(item._id, "category", v ?? "MASCARILLA")
-                      }
-                    >
-                      <SelectTrigger className="h-9">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CATEGORIES.map((c) => (
-                          <SelectItem key={c.key} value={c.key}>
-                            {c.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                        {/* Category */}
+                        <Select
+                          value={item.category}
+                          onValueChange={(v) =>
+                            updateLineItem(item._id, "category", v ?? "MASCARILLA")
+                          }
+                        >
+                          <SelectTrigger className="h-9">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CATEGORIES.map((c) => (
+                              <SelectItem key={c.key} value={c.key}>
+                                {c.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
 
-                    {/* Quantity */}
-                    <Input
-                      type="number"
-                      min={1}
-                      step={1}
-                      placeholder="Cant."
-                      className="h-9 text-center"
-                      value={item.quantity}
-                      onChange={(e) =>
-                        updateLineItem(
-                          item._id,
-                          "quantity",
-                          Math.max(1, parseInt(e.target.value) || 1)
-                        )
-                      }
-                    />
+                        {/* Quantity */}
+                        <Input
+                          type="number"
+                          min={1}
+                          step={1}
+                          placeholder="Cant."
+                          className="h-9 text-center"
+                          value={item.quantity}
+                          onChange={(e) =>
+                            updateLineItem(
+                              item._id,
+                              "quantity",
+                              Math.max(1, parseInt(e.target.value) || 1)
+                            )
+                          }
+                        />
 
-                    {/* Unit purchase price */}
-                    <Input
-                      type="number"
-                      min={0}
-                      step={1}
-                      placeholder="$0"
-                      className="h-9 text-right"
-                      value={item.unit_purchase_price || ""}
-                      onChange={(e) =>
-                        updateLineItem(
-                          item._id,
-                          "unit_purchase_price",
-                          parseFloat(e.target.value) || 0
-                        )
-                      }
-                    />
+                        {/* Unit purchase price (IVA inc.) */}
+                        <Input
+                          type="number"
+                          min={0}
+                          step={1}
+                          placeholder="$0"
+                          className="h-9 text-right"
+                          value={item.unit_purchase_price || ""}
+                          onChange={(e) =>
+                            updateLineItem(
+                              item._id,
+                              "unit_purchase_price",
+                              parseFloat(e.target.value) || 0
+                            )
+                          }
+                        />
 
-                    {/* Remove */}
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      className="h-9 w-8 text-muted-foreground hover:text-destructive"
-                      onClick={() => removeLineItem(item._id)}
-                      disabled={lineItems.length === 1}
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ))}
+                        {/* Remove */}
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          className="h-9 w-8 text-muted-foreground hover:text-destructive"
+                          onClick={() => removeLineItem(item._id)}
+                          disabled={lineItems.length === 1}
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+
+                      {/* Sub-bar: código proveedor + series / lotes */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border/30">
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          {item.supplier_code && (
+                            <span className="font-mono rounded bg-white/5 px-1.5 py-0.5 text-[11px]">
+                              Cód: {item.supplier_code}
+                            </span>
+                          )}
+                          {item.unit_purchase_price > 0 && (
+                            <span className="text-[11px]">
+                              Neto aprox.: {formatCLP(Math.round(item.unit_purchase_price / 1.19))}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-xs text-blue-300 hover:text-blue-200 gap-1"
+                            onClick={() =>
+                              updateLineItem(item._id, "showUnits", !item.showUnits)
+                            }
+                          >
+                            <Hash className="w-3.5 h-3.5" />
+                            {unitCount > 0
+                              ? `Series / Lotes (${unitCount})`
+                              : "Agregar serie / lote"}
+                          </Button>
+                          {item.showUnits && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="h-7 px-2 text-xs gap-1"
+                              onClick={() => addUnitToItem(item._id)}
+                            >
+                              <Plus className="w-3 h-3" />
+                              Unidad
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Editable units list */}
+                      {item.showUnits && (
+                        <div className="space-y-1.5 pt-1 pl-2 border-l-2 border-blue-500/30">
+                          {item.units.length === 0 ? (
+                            <div className="flex items-center justify-between text-xs text-muted-foreground py-1">
+                              <span>Sin números de serie asignados aún.</span>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                className="h-7 text-xs gap-1"
+                                onClick={() => addUnitToItem(item._id)}
+                              >
+                                <Plus className="w-3 h-3" />
+                                Añadir serie
+                              </Button>
+                            </div>
+                          ) : (
+                            item.units.map((u, uIdx) => (
+                              <div
+                                key={u._uid}
+                                className="grid grid-cols-1 sm:grid-cols-[24px_1fr_1fr_140px_28px] gap-1.5 items-center"
+                              >
+                                <span className="text-[11px] text-muted-foreground font-mono">
+                                  #{uIdx + 1}
+                                </span>
+                                <Input
+                                  placeholder="N° de Serie (ej. 2123241231999)"
+                                  className="h-8 text-xs font-mono"
+                                  value={u.serial_number}
+                                  onChange={(e) =>
+                                    updateItemUnit(
+                                      item._id,
+                                      u._uid,
+                                      "serial_number",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                                <Input
+                                  placeholder="N° de Lote (opcional)"
+                                  className="h-8 text-xs font-mono"
+                                  value={u.lot_number}
+                                  onChange={(e) =>
+                                    updateItemUnit(
+                                      item._id,
+                                      u._uid,
+                                      "lot_number",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                                <Input
+                                  type="date"
+                                  title="Fecha de vencimiento"
+                                  className="h-8 text-xs"
+                                  value={u.expiration_date}
+                                  onChange={(e) =>
+                                    updateItemUnit(
+                                      item._id,
+                                      u._uid,
+                                      "expiration_date",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-8 w-7 text-muted-foreground hover:text-destructive"
+                                  onClick={() => removeItemUnit(item._id, u._uid)}
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </Button>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Totals summary */}
               {itemsTotal > 0 && (
                 <div className="rounded-lg border border-border/50 bg-muted/10 p-3 space-y-1 text-sm">
+                  {Number(form.shipping_cost) > 0 && (
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>Despacho / Envío (IVA inc.)</span>
+                      <span className="tabular-nums">
+                        {formatCLP(Number(form.shipping_cost))}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-muted-foreground">
                     <span>Neto (sin IVA)</span>
-                    <span className="tabular-nums">{fmt(itemsSubtotal)}</span>
+                    <span className="tabular-nums">{formatCLP(itemsSubtotal)}</span>
                   </div>
                   <div className="flex justify-between text-muted-foreground">
                     <span>IVA (19%)</span>
-                    <span className="tabular-nums">{fmt(itemsTax)}</span>
+                    <span className="tabular-nums">{formatCLP(itemsTax)}</span>
                   </div>
                   <div className="flex justify-between font-semibold border-t border-border/50 pt-1 mt-1">
                     <span>Total IVA incluido</span>
                     <span className="tabular-nums text-emerald-400">
-                      {fmt(itemsTotal)}
+                      {formatCLP(itemsTotal)}
                     </span>
                   </div>
                 </div>
@@ -978,6 +1452,11 @@ export default function PurchasesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <SiiBarcodeScanner
+        open={showScanner}
+        onClose={() => setShowScanner(false)}
+        onDecoded={handleSiiTedDecoded}
+      />
     </div>
   );
 }

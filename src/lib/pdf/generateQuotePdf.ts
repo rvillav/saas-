@@ -1,5 +1,7 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { orgDisplayName, type OrgBranding } from "@/lib/organization";
+import { drawFooter, drawOrgHeader, pdfCLP, pdfLongDate } from "./shared";
 
 export type QuotePdfData = {
   quoteNumber: number;
@@ -10,7 +12,7 @@ export type QuotePdfData = {
   createdAt: string;
   validUntil?: string | null;
   notes?: string | null;
-  organizationName: string;
+  organization: OrgBranding;
   items: {
     name: string;
     description?: string | null;
@@ -19,8 +21,6 @@ export type QuotePdfData = {
   }[];
 };
 
-const CLP = (n: number) =>
-  n.toLocaleString("es-CL", { style: "currency", currency: "CLP" });
 
 export function generateQuotePdf(data: QuotePdfData): jsPDF {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
@@ -35,21 +35,7 @@ export function generateQuotePdf(data: QuotePdfData): jsPDF {
   const TEXT_MID: [number, number, number] = [71, 85, 105]; // slate-500
   const TEXT_LIGHT: [number, number, number] = [148, 163, 184]; // slate-400
 
-  // ── HEADER BAND ─────────────────────────────────────────────────────────
-  doc.setFillColor(...PRIMARY);
-  doc.rect(0, 0, PAGE_W, 38, "F");
-
-  // Company name
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(22);
-  doc.setTextColor(255, 255, 255);
-  doc.text("CPAP OSORNO", MARGIN, 18);
-
-  // Website
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.setTextColor(191, 219, 254);
-  doc.text("https://cpaposorno.cl/", MARGIN, 24);
+  drawOrgHeader(doc, data.organization);
 
   // "COTIZACIÓN" label on right
   doc.setFontSize(10);
@@ -79,17 +65,11 @@ export function generateQuotePdf(data: QuotePdfData): jsPDF {
     doc.text(value, x, 50);
   };
 
-  const fmt = (iso: string) =>
-    new Date(iso).toLocaleDateString("es-CL", {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-    });
 
-  dateLabel("Fecha de emisión", fmt(data.createdAt), MARGIN);
+  dateLabel("Fecha de emisión", pdfLongDate(data.createdAt), MARGIN);
   dateLabel(
     "Válida hasta",
-    data.validUntil ? fmt(data.validUntil) : "30 días desde emisión",
+    data.validUntil ? pdfLongDate(data.validUntil) : "30 días desde emisión",
     MARGIN + 70
   );
   dateLabel("Estado", "BORRADOR", MARGIN + 145);
@@ -147,13 +127,13 @@ export function generateQuotePdf(data: QuotePdfData): jsPDF {
         ? `${item.name}\n${item.description}`
         : item.name,
       item.quantity,
-      CLP(item.unitPrice),
-      CLP(item.quantity * item.unitPrice),
+      pdfCLP(item.unitPrice),
+      pdfCLP(item.quantity * item.unitPrice),
     ]),
     foot: [
-      ["", "", "", "Subtotal (neto)", CLP(subtotal)],
-      ["", "", "", "IVA (19%)", CLP(iva)],
-      ["", "", "", "TOTAL", CLP(total)],
+      ["", "", "", "Subtotal (neto)", pdfCLP(subtotal)],
+      ["", "", "", "IVA (19%)", pdfCLP(iva)],
+      ["", "", "", "TOTAL", pdfCLP(total)],
     ],
     headStyles: {
       fillColor: PRIMARY,
@@ -235,20 +215,8 @@ export function generateQuotePdf(data: QuotePdfData): jsPDF {
     });
   }
 
-  // ── FOOTER ───────────────────────────────────────────────────────────────
-  const FOOTER_Y = 285;
-  doc.setFillColor(...PRIMARY);
-  doc.rect(0, FOOTER_Y, PAGE_W, 12, "F");
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(191, 219, 254);
-  doc.text(
-    `CPAP Osorno  |  Cotización N° ${String(data.quoteNumber).padStart(4, "0")}  |  Generado el ${fmt(new Date().toISOString())}`,
-    PAGE_W / 2,
-    FOOTER_Y + 7.5,
-    { align: "center" }
-  );
+  // ── FOOTER ──────────────────────────────────────────────────────────────
+  drawFooter(doc, `${orgDisplayName(data.organization)}  |  Cotización N° ${String(data.quoteNumber).padStart(4, "0")}  |  Generado el ${pdfLongDate(new Date().toISOString())}`);
 
   return doc;
 }

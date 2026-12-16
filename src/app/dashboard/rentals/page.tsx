@@ -3,7 +3,8 @@
 import { createRental, returnRental, deleteRental } from "@/app/actions/rentals";
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useState, useCallback } from "react";
-import { useUserRole } from "@/components/RoleProvider";
+import { useOrganization, useUserRole } from "@/components/RoleProvider";
+import { orgOrFallback } from "@/lib/organization";
 import { hasMinRole } from "@/lib/roles";
 import { friendlyError } from "@/lib/errors";
 import {
@@ -101,7 +102,7 @@ export default function RentalsPage() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [orgName, setOrgName] = useState("MedStock");
+  const organization = orgOrFallback(useOrganization());
   const [page, setPage] = useState(0);
 
   const fetchRentals = useCallback(async () => {
@@ -129,28 +130,10 @@ export default function RentalsPage() {
     setProducts(data ?? []);
   }, [supabase]);
 
-  const fetchOrgName = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data: userProfile } = await supabase
-      .from("users")
-      .select("organization_id")
-      .eq("id", user.id)
-      .single();
-    if (!userProfile) return;
-    const { data: org } = await supabase
-      .from("organizations")
-      .select("name")
-      .eq("id", userProfile.organization_id)
-      .single();
-    if (org) setOrgName(org.name);
-  }, [supabase]);
-
   useEffect(() => {
     fetchRentals();
     fetchProducts();
-    fetchOrgName();
-  }, [fetchRentals, fetchProducts, fetchOrgName]);
+  }, [fetchRentals, fetchProducts])
 
   const WEEKLY_RATE = 50000;
 
@@ -383,7 +366,7 @@ export default function RentalsPage() {
                                 actualReturnDate: rental.actual_return_date,
                                 status: rental.status,
                                 notes: rental.notes,
-                                organizationName: orgName,
+                                organization,
                                 createdAt: rental.created_at,
                               })
                             }
@@ -408,7 +391,7 @@ export default function RentalsPage() {
                                 actualReturnDate: rental.actual_return_date,
                                 status: rental.status,
                                 notes: rental.notes,
-                                organizationName: orgName,
+                                organization,
                                 createdAt: rental.created_at,
                               })
                             }

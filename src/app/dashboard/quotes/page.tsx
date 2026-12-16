@@ -4,7 +4,8 @@ import { createQuote, updateQuote, deleteQuote } from "@/app/actions/quotes";
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useUserRole } from "@/components/RoleProvider";
+import { useOrganization, useUserRole } from "@/components/RoleProvider";
+import { orgDisplayName, orgOrFallback } from "@/lib/organization";
 import { hasMinRole } from "@/lib/roles";
 import { friendlyError } from "@/lib/errors";
 import {
@@ -88,7 +89,7 @@ export default function QuotesPage() {
   const [saving, setSaving] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [orgName, setOrgName] = useState("MedStock");
+  const organization = orgOrFallback(useOrganization());
   const [page, setPage] = useState(0);
 
   const fetchQuotes = useCallback(async () => {
@@ -110,28 +111,10 @@ export default function QuotesPage() {
     setProducts(data ?? []);
   }, [supabase]);
 
-  const fetchOrgName = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data: profile } = await supabase
-      .from("users")
-      .select("organization_id")
-      .eq("id", user.id)
-      .single();
-    if (!profile) return;
-    const { data: org } = await supabase
-      .from("organizations")
-      .select("name")
-      .eq("id", profile.organization_id)
-      .single();
-    if (org) setOrgName(org.name);
-  }, [supabase]);
-
   useEffect(() => {
     fetchQuotes();
     fetchProducts();
-    fetchOrgName();
-  }, [fetchQuotes, fetchProducts, fetchOrgName]);
+  }, [fetchQuotes, fetchProducts])
 
   function openCreate() {
     setModalMode("create");
@@ -300,7 +283,7 @@ export default function QuotesPage() {
       createdAt: quote.created_at,
       validUntil: quote.valid_until,
       notes: quote.notes,
-      organizationName: orgName,
+      organization,
       items: (qItems ?? []).map((i) => ({
         name: (i.products as unknown as { name: string } | null)?.name ?? "Producto",
         description: i.description,
@@ -333,7 +316,7 @@ export default function QuotesPage() {
       createdAt: quote.created_at,
       validUntil: quote.valid_until,
       notes: quote.notes,
-      organizationName: orgName,
+      organization,
       items: (qItems ?? []).map((i) => ({
         name: (i.products as unknown as { name: string } | null)?.name ?? "Producto",
         description: i.description,
@@ -364,7 +347,7 @@ export default function QuotesPage() {
           toEmail: quote.client_email,
           toName: quote.client_name,
           quoteNumber: quote.quote_number,
-          organizationName: orgName,
+          organizationName: orgDisplayName(organization),
           totalAmount: quote.total_amount,
           pdfBase64,
         }),

@@ -5,17 +5,20 @@ import { useEffect, useState, createContext, useContext, useCallback } from "rea
 import type { AppRole, UserProfile } from "@/lib/roles";
 import { hasMinRole, ROLE_LABELS, ROLE_COLORS } from "@/lib/roles";
 import { ShieldAlert } from "lucide-react";
+import { ORG_BRANDING_COLUMNS, type OrgBranding } from "@/lib/organization";
 
 // ── Context ──────────────────────────────────────────────────────────────────
 
 type RoleContextValue = {
   profile: UserProfile | null;
+  organization: OrgBranding | null;
   loading: boolean;
   refresh: () => Promise<void>;
 };
 
 const RoleContext = createContext<RoleContextValue>({
   profile: null,
+  organization: null,
   loading: true,
   refresh: async () => {},
 });
@@ -24,11 +27,16 @@ export function useUserRole() {
   return useContext(RoleContext);
 }
 
+export function useOrganization() {
+  return useContext(RoleContext).organization;
+}
+
 // ── Provider ─────────────────────────────────────────────────────────────────
 
 export function RoleProvider({ children }: { children: React.ReactNode }) {
   const supabase = createClient();
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [organization, setOrganization] = useState<OrgBranding | null>(null);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
@@ -39,6 +47,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
 
     if (!user) {
       setProfile(null);
+      setOrganization(null);
       setLoading(false);
       return;
     }
@@ -49,7 +58,18 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
       .eq("id", user.id)
       .single();
 
-    setProfile(data as UserProfile | null);
+    const userProfile = data as UserProfile | null;
+    setProfile(userProfile);
+
+    if (userProfile?.organization_id) {
+      const { data: org } = await supabase
+        .from("organizations")
+        .select(ORG_BRANDING_COLUMNS)
+        .eq("id", userProfile.organization_id)
+        .single();
+      setOrganization(org as OrgBranding | null);
+    }
+
     setLoading(false);
   }, [supabase]);
 
@@ -58,7 +78,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   return (
-    <RoleContext.Provider value={{ profile, loading, refresh }}>
+    <RoleContext.Provider value={{ profile, organization, loading, refresh }}>
       {children}
     </RoleContext.Provider>
   );

@@ -4,6 +4,7 @@ import { Wind, Stethoscope, Thermometer, Layers, TrendingUp } from "lucide-react
 import { ReportCharts } from "./ReportCharts";
 import { ReportFilters } from "./ReportFilters";
 import type { CategoryDef, CategoryChartData, MonthlyPoint } from "./ReportCharts";
+import { formatCLP } from "@/lib/format";
 
 const CATEGORIES_DB = [
   { key: "MASCARILLA", label: "Mascarillas", icon: Wind, color: "#3b82f6" },
@@ -17,12 +18,6 @@ const MONTH_LABELS = [
   "Jul","Ago","Sep","Oct","Nov","Dic",
 ];
 
-const fmt = (n: number) =>
-  n.toLocaleString("es-CL", {
-    style: "currency",
-    currency: "CLP",
-    maximumFractionDigits: 0,
-  });
 
 type SaleItem = {
   quantity: number;
@@ -199,7 +194,7 @@ export default async function ReportsPage({
           </h2>
           <span className="text-sm text-muted-foreground">
             Total:{" "}
-            <span className="text-white font-semibold">{fmt(monthlyTotal)}</span>
+            <span className="text-white font-semibold">{formatCLP(monthlyTotal)}</span>
           </span>
         </div>
 
@@ -229,7 +224,7 @@ export default async function ReportsPage({
                   </div>
                   <div className="mt-3">
                     <p className="text-2xl font-bold tracking-tight">
-                      {fmt(stats.revenue)}
+                      {formatCLP(stats.revenue)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {stats.units} unidad{stats.units !== 1 ? "es" : ""} vendida
@@ -256,7 +251,7 @@ export default async function ReportsPage({
                             {p.name}
                           </span>
                           <span className="text-xs font-medium text-white/80 shrink-0">
-                            {fmt(p.revenue)}
+                            {formatCLP(p.revenue)}
                           </span>
                         </div>
                       ))}
@@ -336,12 +331,12 @@ export default async function ReportsPage({
                             key={c.key}
                             className="text-right px-4 py-3 text-muted-foreground tabular-nums"
                           >
-                            {val > 0 ? fmt(val) : "—"}
+                            {val > 0 ? formatCLP(val) : "—"}
                           </td>
                         );
                       })}
                       <td className="text-right px-5 py-3 font-semibold text-white tabular-nums">
-                        {row.total > 0 ? fmt(row.total) : "—"}
+                        {row.total > 0 ? formatCLP(row.total) : "—"}
                       </td>
                     </tr>
                   );
@@ -359,12 +354,12 @@ export default async function ReportsPage({
                       style={{ color: c.color }}
                     >
                       {annualTotals[c.key] > 0
-                        ? fmt(annualTotals[c.key])
+                        ? formatCLP(annualTotals[c.key])
                         : "—"}
                     </td>
                   ))}
                   <td className="text-right px-5 py-3 font-bold text-white tabular-nums">
-                    {fmt(annualTotals.total)}
+                    {formatCLP(annualTotals.total)}
                   </td>
                 </tr>
               </tfoot>
