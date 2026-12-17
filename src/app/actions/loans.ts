@@ -14,6 +14,7 @@ const CreateLoanSchema = z.object({
   quantity: z.number().int().positive("La cantidad debe ser mayor a 0").max(1000),
   expected_return_date: z.string().nullable().optional(),
   notes: z.string().max(1000).nullable().optional(),
+  unit_id: z.string().uuid().nullable().optional(),
 });
 
 type ActionResult = { ok: true } | { ok: false; error: string };
@@ -52,6 +53,7 @@ export async function createLoan(
     quantity,
     expected_return_date,
     notes,
+    unit_id,
   } = parsed.data;
 
   const startDate = new Date().toISOString().split("T")[0];
@@ -68,6 +70,7 @@ export async function createLoan(
     p_expected_return_date: expected_return_date || null,
     p_notes: notes || null,
     p_user_id: user.id,
+    p_unit_id: unit_id ?? null,
   });
 
   if (rpcErr) return { ok: false, error: friendlyError(rpcErr.message) };

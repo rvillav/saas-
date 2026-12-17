@@ -16,6 +16,7 @@ const CreateRentalSchema = z.object({
   quantity: z.number().int().positive().max(1000),
   weeks: z.number().int().positive().max(52),
   notes: z.string().max(1000).nullable().optional(),
+  unit_id: z.string().uuid().nullable().optional(),
 });
 
 type ActionResult = { ok: true } | { ok: false; error: string };
@@ -54,6 +55,7 @@ export async function createRental(
     quantity,
     weeks,
     notes,
+    unit_id,
   } = parsed.data;
 
   const startDate = new Date().toISOString().split("T")[0];
@@ -74,6 +76,7 @@ export async function createRental(
     p_expected_return_date: expectedReturn,
     p_notes: notes ?? null,
     p_user_id: user.id,
+    p_unit_id: unit_id ?? null,
   });
 
   if (rpcErr) return { ok: false, error: friendlyError(rpcErr.message) };

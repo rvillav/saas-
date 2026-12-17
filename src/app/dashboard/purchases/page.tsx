@@ -64,6 +64,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { formatCLP } from "@/lib/format";
+import { exportToCsv } from "@/lib/exportCsv";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 
@@ -228,6 +229,11 @@ export default function PurchasesPage() {
 
   useEffect(() => {
     fetchData();
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("new") === "1") {
+      openCreate();
+      window.history.replaceState({}, "", "/dashboard/purchases");
+    }
   }, [fetchData]);
 
   /* ── Create dialog helpers ─────────────────────────────────── */
@@ -561,12 +567,38 @@ export default function PurchasesPage() {
             Registro de compras a proveedores y reposición de stock
           </p>
         </div>
-        {hasMinRole(profile?.role ?? "VIEWER", "USER") && (
-          <Button onClick={openCreate} className="gap-2 shrink-0">
-            <Plus className="w-4 h-4" />
-            Nueva Factura
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            variant="outline"
+            onClick={() =>
+              exportToCsv(
+                `compras-medstock-${new Date().toISOString().slice(0, 10)}.csv`,
+                ["N° Factura", "Fecha", "Proveedor", "RUT", "Despacho", "Neto", "IVA", "Total", "Estado"],
+                invoices.map((inv) => [
+                  inv.invoice_number,
+                  inv.purchase_date,
+                  inv.supplier_name,
+                  inv.supplier_rut ?? "",
+                  inv.shipping_cost ?? 0,
+                  inv.subtotal,
+                  inv.tax_amount,
+                  inv.total_amount,
+                  inv.status,
+                ])
+              )
+            }
+            className="gap-1.5"
+          >
+            <Download className="w-4 h-4" />
+            Exportar CSV
           </Button>
-        )}
+          {hasMinRole(profile?.role ?? "VIEWER", "USER") && (
+            <Button onClick={openCreate} className="gap-2 shrink-0">
+              <Plus className="w-4 h-4" />
+              Nueva factura
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* ── Stats ────────────────────────────────────────────── */}

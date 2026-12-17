@@ -9,6 +9,7 @@ const SaleItemSchema = z.object({
   product_id: z.string().uuid(),
   quantity: z.number().int().positive().max(10_000),
   unit_price: z.number().nonnegative().max(100_000_000),
+  unit_ids: z.array(z.string().uuid()).optional(),
 });
 
 const CreateSaleSchema = z.object({

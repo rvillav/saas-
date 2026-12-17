@@ -18,7 +18,10 @@ import {
   XCircle,
   Clock,
   Send,
+  ShoppingCart,
+  MessageCircle,
 } from "lucide-react";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { downloadQuotePdf } from "@/lib/pdf/generateQuotePdf";
 import { useOrganization } from "@/components/RoleProvider";
 import { orgContactLines, orgDisplayName, orgOrFallback } from "@/lib/organization";
@@ -191,20 +194,39 @@ export default function QuoteDetailPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <button
           onClick={() => router.push("/dashboard/quotes")}
-          className="flex items-center gap-2 text-slate-400 hover:text-white text-sm transition-colors"
+          className="flex items-center gap-2 text-muted-foreground hover:text-foreground text-sm font-medium transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Volver a cotizaciones
         </button>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {sentOk && (
-            <span className="flex items-center gap-1.5 text-emerald-400 text-sm animate-pulse">
+            <span className="flex items-center gap-1.5 text-[#0B6E64] text-sm font-medium">
               <CheckCircle2 className="w-4 h-4" /> Email enviado
             </span>
           )}
           <button
+            onClick={() => router.push(`/dashboard/sales?fromQuote=${quote.id}`)}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#0B6E64] text-white font-semibold text-sm hover:bg-[#095A52] transition-colors"
+          >
+            <ShoppingCart className="w-4 h-4" />
+            Convertir a venta
+          </button>
+          <a
+            href={buildWhatsAppUrl(
+              quote.client_phone,
+              `Hola ${quote.client_name}, te compartimos la cotización N° ${String(quote.quote_number ?? "").padStart(4, "0")} de ${orgName} por un total de ${Number(quote.total_amount).toLocaleString("es-CL", { style: "currency", currency: "CLP" })}.`
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 font-medium text-sm hover:bg-emerald-100 transition-colors"
+          >
+            <MessageCircle className="w-4 h-4" />
+            WhatsApp
+          </a>
+          <button
             onClick={() => downloadQuotePdf(pdfData)}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-sm font-medium text-white hover:bg-white/10 transition-all"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-border text-sm font-medium text-foreground hover:bg-muted transition-colors"
           >
             <Download className="w-4 h-4" />
             Descargar PDF
@@ -213,14 +235,14 @@ export default function QuoteDetailPage() {
             onClick={handleSendEmail}
             disabled={sending || !quote.client_email}
             title={!quote.client_email ? "Sin email registrado" : "Enviar por correo"}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium text-sm hover:from-blue-500 hover:to-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-lg shadow-blue-500/20"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-border text-foreground font-medium text-sm hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             {sending ? (
-              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              <span className="w-4 h-4 border-2 border-foreground/30 border-t-foreground rounded-full animate-spin" />
             ) : (
               <Mail className="w-4 h-4" />
             )}
-            Enviar por Email
+            Enviar por email
           </button>
         </div>
       </div>

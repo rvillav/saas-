@@ -22,7 +22,7 @@ const MONTH_LABELS = [
 type SaleItem = {
   quantity: number;
   unit_price: number;
-  products: { name: string; category: string } | null;
+  products: { name: string; category: string; purchase_price?: number | null } | null;
 };
 
 type SaleRow = {
@@ -54,7 +54,7 @@ export default async function ReportsPage({
       .from("sales")
       .select(
         `id, total_amount,
-         sale_items(quantity, unit_price, products(name, category))`
+         sale_items(quantity, unit_price, products(name, category, purchase_price))`
       )
       .eq("status", "COMPLETED")
       .gte("created_at", monthStart)
@@ -84,11 +84,14 @@ export default async function ReportsPage({
     CATEGORIES_DB.map((c) => [c.key, { units: 0, revenue: 0, products: {} }])
   );
 
+  let monthlyCogs = 0;
+
   for (const sale of (monthlySales ?? []) as unknown as SaleRow[]) {
     for (const item of sale.sale_items ?? []) {
       const cat = item.products?.category ?? "OTROS";
       const name = item.products?.name ?? "Desconocido";
       const rev = item.quantity * item.unit_price;
+      monthlyCogs += item.quantity * Number(item.products?.purchase_price ?? 0);
 
       if (!monthlyRaw[cat]) continue;
       monthlyRaw[cat].units += item.quantity;
@@ -185,6 +188,32 @@ export default async function ReportsPage({
         </div>
         <ReportFilters year={year} month={month} />
       </div>
+
+      {/* ── Margen bruto real del mes ─────────────────────────────────── */}
+      {(() => {
+        const grossProfit = monthlyTotal - monthlyCogs;
+        const marginPct = monthlyTotal > 0 ? Math.round((grossProfit / monthlyTotal) * 100) : 0;
+        return (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Card className="card-shine p-5">
+              <p className="text-xs font-medium text-muted-foreground">Ingresos del mes ({MONTH_LABELS[month - 1]})</p>
+              <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground">{formatCLP(monthlyTotal)}</p>
+            </Card>
+            <Card className="card-shine p-5">
+              <p className="text-xs font-medium text-muted-foreground">Costo estimado de lo vendido</p>
+              <p className="mt-1.5 text-2xl font-bold tabular-nums text-amber-800">{formatCLP(monthlyCogs)}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Según último precio de compra</p>
+            </Card>
+            <Card className="card-shine p-5">
+              <p className="text-xs font-medium text-muted-foreground">Utilidad bruta estimada</p>
+              <p className={`mt-1.5 text-2xl font-bold tabular-nums ${grossProfit >= 0 ? "text-[#0B6E64]" : "text-red-700"}`}>
+                {formatCLP(grossProfit)}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Margen bruto: {marginPct}%</p>
+            </Card>
+          </div>
+        );
+      })()}
 
       {/* ── Resumen mensual por categoría ──────────────────────────────── */}
       <div>

@@ -1,6 +1,7 @@
 "use client";
 
-import { createProduct, updateProduct, deleteProduct } from "@/app/actions/products";
+import { createProduct, updateProduct, deleteProduct, adjustProductStock } from "@/app/actions/products";
+import { exportToCsv } from "@/lib/exportCsv";
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useState, useCallback } from "react";
 import {
@@ -22,6 +23,8 @@ import {
   ChevronDown,
   ChevronRight,
   Hash,
+  Download,
+  SlidersHorizontal,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -94,6 +97,7 @@ type Product = {
   unit_price: number;
   purchase_price: number | null;
   current_stock: number;
+  min_stock?: number;
   category: CategoryKey;
   product_units?: ProductUnit[];
 };
@@ -107,6 +111,7 @@ const EMPTY_FORM = {
   description: "",
   unit_price: "",
   current_stock: "",
+  min_stock: "3",
   category: "OTROS" as CategoryKey,
 };
 
@@ -123,6 +128,11 @@ export default function ProductsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unitsModalProduct, setUnitsModalProduct] = useState<Product | null>(null);
+  const [adjustProduct, setAdjustProduct] = useState<Product | null>(null);
+  const [adjustDelta, setAdjustDelta] = useState("1");
+  const [adjustReason, setAdjustReason] = useState("Conteo físico");
+  const [adjustNotes, setAdjustNotes] = useState("");
+  const [adjusting, setAdjusting] = useState(false);
 
   // Sorting & Grouping states
   const [groupBy, setGroupBy] = useState<"NONE" | "CATEGORY" | "BRAND">("NONE");
@@ -322,6 +332,7 @@ export default function ProductsPage() {
       description: product.description ?? "",
       unit_price: String(product.unit_price),
       current_stock: String(product.current_stock),
+      min_stock: String(product.min_stock ?? 3),
       category: product.category,
     });
     setError(null);
@@ -364,6 +375,7 @@ export default function ProductsPage() {
       description: form.description || null,
       unit_price: parseFloat(form.unit_price),
       current_stock: parseInt(form.current_stock),
+      min_stock: Math.max(0, parseInt(form.min_stock) || 3),
       category: form.category,
     };
 
@@ -381,6 +393,54 @@ export default function ProductsPage() {
     setSaving(false);
   }
 
+  async function handleAdjustSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!adjustProduct) return;
+    const delta = parseInt(adjustDelta, 10);
+    if (!delta || Number.isNaN(delta)) {
+      setError("Ingresa un ajuste distinto de 0 (positivo para entrada, negativo para salida).");
+      return;
+    }
+    setAdjusting(true);
+    setError(null);
+    const res = await adjustProductStock({
+      product_id: adjustProduct.id,
+      delta,
+      reason: adjustReason,
+      notes: adjustNotes || null,
+    });
+    setAdjusting(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setAdjustProduct(null);
+    setAdjustDelta("1");
+    setAdjustNotes("");
+    fetchProducts();
+  }
+
+  function handleExportCsv() {
+    exportToCsv(
+      `bodega-medstock-${new Date().toISOString().slice(0, 10)}.csv`,
+      ["SKU", "Marca", "Producto", "Categoría", "Precio compra", "Precio venta", "Stock actual", "Stock mínimo", "Series en bodega"],
+      sorted.map((p) => [
+        p.sku ?? "",
+        p.brand ?? "",
+        p.name,
+        getCategoryConfig(p.category).label,
+        p.purchase_price ?? 0,
+        p.unit_price,
+        p.current_stock,
+        p.min_stock ?? 3,
+        (p.product_units ?? [])
+          .filter((u) => u.status === "IN_STOCK" && u.serial_number)
+          .map((u) => u.serial_number)
+          .join(", "),
+      ])
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -388,10 +448,16 @@ export default function ProductsPage() {
         title="Bodega"
         description="Inventario activo, valorización y trazabilidad por número de serie"
         actions={
-          <Button onClick={openCreate} className="gap-2">
-            <Plus className="w-4 h-4" />
-            Añadir producto
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={handleExportCsv} className="gap-1.5">
+              <Download className="w-4 h-4" />
+              Exportar CSV
+            </Button>
+            <Button onClick={openCreate} className="gap-2">
+              <Plus className="w-4 h-4" />
+              Añadir producto
+            </Button>
+          </div>
         }
       />
 
@@ -615,6 +681,21 @@ export default function ProductsPage() {
                       </TableCell>
                       <TableCell className="text-center">
                         <div className="flex items-center justify-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-[#0B6E64] hover:bg-[#E6F4F1]"
+                            onClick={() => {
+                              setError(null);
+                              setAdjustProduct(product);
+                              setAdjustDelta("1");
+                              setAdjustReason("Conteo físico");
+                              setAdjustNotes("");
+                            }}
+                            title="Ajustar stock (auditado)"
+                          >
+                            <SlidersHorizontal className="w-4 h-4" />
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -915,10 +996,10 @@ export default function ProductsPage() {
               />
             </div>
 
-            {/* Price + Stock */}
-            <div className="grid grid-cols-2 gap-4">
+            {/* Price + Stock + Min Stock */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="unit_price">Precio (IVA incl.) *</Label>
+                <Label htmlFor="unit_price">Precio venta (IVA inc.) *</Label>
                 <Input
                   id="unit_price"
                   value={form.unit_price}
@@ -932,7 +1013,7 @@ export default function ProductsPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="current_stock">
-                  {modalMode === "create" ? "Stock Inicial *" : "Stock Actual *"}
+                  {modalMode === "create" ? "Stock inicial *" : "Stock actual"}
                 </Label>
                 <Input
                   id="current_stock"
@@ -941,15 +1022,28 @@ export default function ProductsPage() {
                   type="number"
                   min="0"
                   required
+                  disabled={modalMode === "edit"}
                   placeholder="0"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="min_stock">Stock mínimo alerta *</Label>
+                <Input
+                  id="min_stock"
+                  value={form.min_stock}
+                  onChange={(e) => setForm({ ...form, min_stock: e.target.value })}
+                  type="number"
+                  min="0"
+                  required
+                  placeholder="3"
                 />
               </div>
             </div>
 
             {modalMode === "edit" && (
-              <p className="text-xs text-amber-500 flex items-center gap-1.5 mt-2">
+              <p className="text-xs text-[#0B6E64] flex items-center gap-1.5 mt-2">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                Ajustar el stock aquí no registra un movimiento. Usa el módulo de Movimientos para trazabilidad.
+                El stock físico se modifica mediante el botón de ajuste auditado o compras/ventas para mantener trazabilidad.
               </p>
             )}
 
@@ -969,6 +1063,79 @@ export default function ProductsPage() {
           </form>
         </DialogContent>
       </Dialog>
+      {/* Audited Stock Adjustment Dialog */}
+      <Dialog
+        open={!!adjustProduct}
+        onOpenChange={(open) => !open && setAdjustProduct(null)}
+      >
+        <DialogContent className="sm:max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <SlidersHorizontal className="w-5 h-5 text-[#0B6E64]" />
+              Ajuste auditado de stock
+            </DialogTitle>
+            {adjustProduct && (
+              <p className="text-xs text-muted-foreground">
+                {adjustProduct.name} · Stock actual: <strong className="text-foreground">{adjustProduct.current_stock}</strong>
+              </p>
+            )}
+          </DialogHeader>
+          <form onSubmit={handleAdjustSubmit} className="space-y-4 py-2">
+            {error && (
+              <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                {error}
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="adj_delta">Ajuste (+ entrada / − salida) *</Label>
+                <Input
+                  id="adj_delta"
+                  type="number"
+                  required
+                  value={adjustDelta}
+                  onChange={(e) => setAdjustDelta(e.target.value)}
+                  placeholder="+5 o -2"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="adj_reason">Motivo *</Label>
+                <Select value={adjustReason} onValueChange={(v) => setAdjustReason(v ?? "Conteo físico")}>
+                  <SelectTrigger id="adj_reason">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Conteo físico">Conteo físico</SelectItem>
+                    <SelectItem value="Merma / daño">Merma / daño</SelectItem>
+                    <SelectItem value="Garantía">Garantía</SelectItem>
+                    <SelectItem value="Devolución">Devolución</SelectItem>
+                    <SelectItem value="Otro">Otro</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="adj_notes">Observaciones (opcional)</Label>
+              <Input
+                id="adj_notes"
+                value={adjustNotes}
+                onChange={(e) => setAdjustNotes(e.target.value)}
+                placeholder="Detalle del conteo o respaldo..."
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setAdjustProduct(null)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={adjusting}>
+                {adjusting ? "Aplicando…" : "Registrar ajuste"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       {/* Series / Lotes Dialog */}
       <Dialog
         open={!!unitsModalProduct}

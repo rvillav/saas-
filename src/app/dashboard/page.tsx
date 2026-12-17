@@ -46,18 +46,19 @@ export default async function DashboardPage({
   const now = new Date();
   const trendStart = new Date(now.getFullYear(), now.getMonth() - (TREND_MONTHS - 1), 1);
   const today = now.toISOString().slice(0, 10);
+  const in90Days = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const [profileRes, productsRes, salesRes, rentalsRes, quotesRes, movementsRes] = await Promise.all([
+  const [profileRes, productsRes, salesRes, rentalsRes, quotesRes, movementsRes, expiringUnitsRes] = await Promise.all([
     supabase
       .from("users")
       .select("full_name, organizations(name, legal_name)")
       .eq("id", user?.id ?? "")
       .maybeSingle(),
-    supabase.from("products").select("id, name, brand, current_stock, unit_price, purchase_price"),
+    supabase.from("products").select("id, name, brand, current_stock, min_stock, unit_price, purchase_price"),
     supabase
       .from("sales")
       .select("total_amount, created_at")
@@ -73,6 +74,14 @@ export default async function DashboardPage({
       .from("inventory_movements")
       .select("id, type, quantity, notes, created_at, products(name)")
       .order("created_at", { ascending: false })
+      .limit(6),
+    supabase
+      .from("product_units")
+      .select("id, serial_number, lot_number, expiration_date, products(name)")
+      .eq("status", "IN_STOCK")
+      .not("expiration_date", "is", null)
+      .lte("expiration_date", in90Days)
+      .order("expiration_date", { ascending: true })
       .limit(6),
   ]);
 
@@ -98,8 +107,15 @@ export default async function DashboardPage({
   const stockCostValue = products.reduce((s, p) => s + Number(p.purchase_price ?? 0) * p.current_stock, 0);
   const totalUnits = products.reduce((s, p) => s + p.current_stock, 0);
   const lowStock = products
-    .filter((p) => p.current_stock <= LOW_STOCK_THRESHOLD)
+    .filter((p) => p.current_stock <= (p.min_stock ?? LOW_STOCK_THRESHOLD))
     .sort((a, b) => a.current_stock - b.current_stock);
+  const expiringUnits = (expiringUnitsRes.data ?? []) as unknown as Array<{
+    id: string;
+    serial_number: string | null;
+    lot_number: string | null;
+    expiration_date: string;
+    products: { name: string } | null;
+  }>;
 
   // ── Arriendos ──
   const rentals = (rentalsRes.data ?? []) as unknown as RentalRow[];
@@ -117,7 +133,7 @@ export default async function DashboardPage({
     | null;
   const firstName = profile?.full_name?.split(" ")[0];
   const movements = movementsRes.data ?? [];
-  const alertCount = lowStock.length + overdueRentals.length;
+  const alertCount = lowStock.length + overdueRentals.length + expiringUnits.length;
 
   return (
     <div className="space-y-6">
@@ -138,13 +154,13 @@ export default async function DashboardPage({
         }
         actions={
           <>
-            <Link href="/dashboard/purchases" className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
+            <Link href="/dashboard/purchases?new=1" className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
               <PackagePlus /> Ingresar compra
             </Link>
             <Link href="/dashboard/quotes" className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
               <FileText /> Cotizar
             </Link>
-            <Link href="/dashboard/sales" className={cn(buttonVariants({ size: "lg" }))}>
+            <Link href="/dashboard/sales?new=1" className={cn(buttonVariants({ size: "lg" }))}>
               <ShoppingCart /> Nueva venta
             </Link>
           </>
@@ -244,6 +260,23 @@ export default async function DashboardPage({
                     </div>
                     <span className="shrink-0 rounded-md bg-red-50 border border-red-200 px-2 py-0.5 text-[11px] font-semibold text-red-700">
                       Vencido
+                    </span>
+                  </Link>
+                ))}
+                {expiringUnits.map((u) => (
+                  <Link
+                    key={u.id}
+                    href="/dashboard/products"
+                    className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-muted/50"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm">{u.products?.name ?? "Insumo"}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {u.serial_number ? `S/N ${u.serial_number}` : `Lote ${u.lot_number ?? "—"}`} · vence {formatDate(u.expiration_date)}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                      Por vencer
                     </span>
                   </Link>
                 ))}

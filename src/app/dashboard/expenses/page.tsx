@@ -29,6 +29,7 @@ import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatCLP } from "@/lib/format";
+import { exportToCsv } from "@/lib/exportCsv";
 
 
 const EXPENSE_CATEGORIES: Record<string, string> = {
@@ -198,10 +199,31 @@ export default function ExpensesPage() {
             Registro comercial de egresos y pagos de servicios vinculados a caja
           </p>
         </div>
-        <Button onClick={handleOpenCreate} className="gap-2">
-          <Plus className="w-4 h-4" />
-          Registrar Egreso
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() =>
+              exportToCsv(
+                `gastos-medstock-${new Date().toISOString().slice(0, 10)}.csv`,
+                ["Fecha", "Categoría", "Descripción", "Monto"],
+                filteredExpenses.map((e) => [
+                  e.transaction_date,
+                  e.category,
+                  e.description,
+                  e.amount,
+                ])
+              )
+            }
+            className="gap-1.5"
+          >
+            <ArrowDownRight className="w-4 h-4" />
+            Exportar CSV
+          </Button>
+          <Button onClick={handleOpenCreate} className="gap-2">
+            <Plus className="w-4 h-4" />
+            Registrar egreso
+          </Button>
+        </div>
       </div>
 
       {/* Metric Cards */}

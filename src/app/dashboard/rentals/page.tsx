@@ -23,8 +23,13 @@ import {
   Download,
   Eye,
   Trash2,
+  MessageCircle,
+  Hash,
 } from "lucide-react";
 import { downloadRentalPdf, previewRentalPdf } from "@/lib/pdf/generateRentalPdf";
+import { exportToCsv } from "@/lib/exportCsv";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { ClientPicker } from "@/components/clients/ClientPicker";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,8 +53,16 @@ type Rental = {
   actual_return_date: string | null;
   status: "ACTIVE" | "RETURNED" | "OVERDUE" | "CANCELLED";
   notes: string | null;
+  serial_number?: string | null;
   created_at: string;
   products: { name: string } | null;
+};
+
+type RentalUnit = {
+  id: string;
+  serial_number: string | null;
+  lot_number: string | null;
+  status: string;
 };
 
 type Product = {
@@ -57,6 +70,7 @@ type Product = {
   name: string;
   unit_price: number;
   current_stock: number;
+  product_units?: RentalUnit[];
 };
 
 const PAGE_SIZE = 25;
@@ -104,12 +118,20 @@ export default function RentalsPage() {
   const [error, setError] = useState<string | null>(null);
   const organization = orgOrFallback(useOrganization());
   const [page, setPage] = useState(0);
+  const [selectedProductId, setSelectedProductId] = useState("");
+  const [selectedUnitId, setSelectedUnitId] = useState("");
+  const [clientForm, setClientForm] = useState({
+    name: "",
+    rut: "",
+    phone: "",
+    email: "",
+  });
 
   const fetchRentals = useCallback(async () => {
     setLoading(true);
     let query = supabase
       .from("rentals")
-      .select(`id, client_name, client_rut, client_phone, client_email, quantity, daily_rate, start_date, expected_return_date, actual_return_date, status, notes, created_at, products (name)`)
+      .select(`id, client_name, client_rut, client_phone, client_email, quantity, daily_rate, start_date, expected_return_date, actual_return_date, status, notes, serial_number, created_at, products (name)`)
       .order("created_at", { ascending: false });
 
     if (filter !== "ALL") {
@@ -125,9 +147,9 @@ export default function RentalsPage() {
   const fetchProducts = useCallback(async () => {
     const { data } = await supabase
       .from("products")
-      .select("id, name, unit_price, current_stock")
+      .select("id, name, unit_price, current_stock, product_units(id, serial_number, lot_number, status)")
       .order("name");
-    setProducts(data ?? []);
+    setProducts((data ?? []) as unknown as Product[]);
   }, [supabase]);
 
   useEffect(() => {
@@ -151,24 +173,46 @@ export default function RentalsPage() {
     setError(null);
 
     const res = await createRental({
-      product_id: formData.get("product_id") as string,
-      client_name: formData.get("client_name") as string,
-      client_rut: (formData.get("client_rut") as string) || null,
-      client_phone: (formData.get("client_phone") as string) || null,
-      client_email: (formData.get("client_email") as string) || null,
+      product_id: (formData.get("product_id") as string) || selectedProductId,
+      client_name: clientForm.name || (formData.get("client_name") as string),
+      client_rut: clientForm.rut || (formData.get("client_rut") as string) || null,
+      client_phone: clientForm.phone || (formData.get("client_phone") as string) || null,
+      client_email: clientForm.email || (formData.get("client_email") as string) || null,
       quantity: parseInt(formData.get("quantity") as string),
       weeks: parseInt(formData.get("weeks") as string),
       notes: (formData.get("notes") as string) || null,
+      unit_id: selectedUnitId || null,
     });
 
     if (!res.ok) {
       setError(res.error);
     } else {
+      setSelectedProductId("");
+      setSelectedUnitId("");
+      setClientForm({ name: "", rut: "", phone: "", email: "" });
       setShowModal(false);
       fetchRentals();
       fetchProducts();
     }
     setSaving(false);
+  }
+
+  function handleExportCsv() {
+    exportToCsv(
+      `arriendos-medstock-${new Date().toISOString().slice(0, 10)}.csv`,
+      ["Cliente", "RUT", "Teléfono", "Equipo", "N° Serie", "Cantidad", "Inicio", "Devolución esperada", "Estado"],
+      rentals.map((r) => [
+        r.client_name,
+        r.client_rut,
+        r.client_phone,
+        r.products?.name ?? "Equipo",
+        r.serial_number ?? "",
+        r.quantity,
+        r.start_date,
+        r.expected_return_date ?? "",
+        statusConfig[r.status]?.label ?? r.status,
+      ])
+    );
   }
 
   async function handleDelete() {
@@ -219,12 +263,18 @@ export default function RentalsPage() {
             Gestión de arriendos de equipos médicos
           </p>
         </div>
-        {canWrite && (
-          <Button onClick={() => setShowModal(true)} className="gap-2">
-            <Plus className="w-4 h-4" />
-            Nuevo Arriendo
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleExportCsv} className="gap-1.5">
+            <Download className="w-4 h-4" />
+            Exportar CSV
           </Button>
-        )}
+          {canWrite && (
+            <Button onClick={() => setShowModal(true)} className="gap-2">
+              <Plus className="w-4 h-4" />
+              Nuevo arriendo
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -359,6 +409,7 @@ export default function RentalsPage() {
                                 clientPhone: rental.client_phone,
                                 clientEmail: rental.client_email,
                                 productName: rental.products?.name ?? "Equipo",
+                                serialNumber: rental.serial_number,
                                 quantity: rental.quantity,
                                 dailyRate: rental.daily_rate,
                                 startDate: rental.start_date,
@@ -384,6 +435,7 @@ export default function RentalsPage() {
                                 clientPhone: rental.client_phone,
                                 clientEmail: rental.client_email,
                                 productName: rental.products?.name ?? "Equipo",
+                                serialNumber: rental.serial_number,
                                 quantity: rental.quantity,
                                 dailyRate: rental.daily_rate,
                                 startDate: rental.start_date,
@@ -399,6 +451,20 @@ export default function RentalsPage() {
                           >
                             <Download className="w-4 h-4" />
                           </Button>
+                          {(rental.status === "ACTIVE" || rental.status === "OVERDUE") && rental.client_phone && (
+                            <a
+                              href={buildWhatsAppUrl(
+                                rental.client_phone,
+                                `Hola ${rental.client_name}, te recordamos el arriendo de ${rental.products?.name ?? "tu equipo"}${rental.serial_number ? ` (S/N: ${rental.serial_number})` : ""}${rental.expected_return_date ? ` con fecha de devolución ${rental.expected_return_date}` : ""}.`
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Recordar por WhatsApp"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-emerald-700 hover:bg-emerald-50 transition-colors"
+                            >
+                              <MessageCircle className="w-4 h-4" />
+                            </a>
+                          )}
                           {rental.status === "ACTIVE" && canWrite && (
                             <Button
                               variant="outline"
@@ -456,45 +522,88 @@ export default function RentalsPage() {
 
           <form action={handleCreate} className="space-y-6 py-4">
             <div className="space-y-4 p-4 rounded-xl bg-muted/30 border">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Datos del cliente
               </p>
+              <ClientPicker
+                onSelect={(c) =>
+                  setClientForm({
+                    name: c.full_name,
+                    rut: c.rut ?? "",
+                    phone: c.phone ?? "",
+                    email: c.email ?? "",
+                  })
+                }
+              />
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2 sm:col-span-1 space-y-2">
                   <Label>Nombre *</Label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input name="client_name" required placeholder="Juan Pérez" className="pl-9" />
+                    <Input
+                      name="client_name"
+                      required
+                      value={clientForm.name}
+                      onChange={(e) => setClientForm((f) => ({ ...f, name: e.target.value }))}
+                      placeholder="Juan Pérez"
+                      className="pl-9"
+                    />
                   </div>
                 </div>
                 <div className="col-span-2 sm:col-span-1 space-y-2">
                   <Label>RUT</Label>
-                  <Input name="client_rut" placeholder="12.345.678-9" />
+                  <Input
+                    name="client_rut"
+                    value={clientForm.rut}
+                    onChange={(e) => setClientForm((f) => ({ ...f, rut: e.target.value }))}
+                    placeholder="12.345.678-9"
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Teléfono</Label>
                   <div className="relative">
                     <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input name="client_phone" placeholder="+56 9 1234 5678" className="pl-9" />
+                    <Input
+                      name="client_phone"
+                      value={clientForm.phone}
+                      onChange={(e) => setClientForm((f) => ({ ...f, phone: e.target.value }))}
+                      placeholder="+56 9 1234 5678"
+                      className="pl-9"
+                    />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label>Email</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input name="client_email" type="email" placeholder="email@ejemplo.cl" className="pl-9" />
+                    <Input
+                      name="client_email"
+                      type="email"
+                      value={clientForm.email}
+                      onChange={(e) => setClientForm((f) => ({ ...f, email: e.target.value }))}
+                      placeholder="email@ejemplo.cl"
+                      className="pl-9"
+                    />
                   </div>
                 </div>
               </div>
             </div>
 
             <div className="space-y-4 p-4 rounded-xl bg-muted/30 border">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Equipo y período
               </p>
               <div className="space-y-2">
                 <Label>Equipo *</Label>
-                <Select name="product_id" required>
+                <Select
+                  name="product_id"
+                  required
+                  value={selectedProductId}
+                  onValueChange={(v) => {
+                    setSelectedProductId(v ?? "");
+                    setSelectedUnitId("");
+                  }}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Seleccionar equipo...">
                       {(val: string | null) => {
@@ -513,6 +622,40 @@ export default function RentalsPage() {
                   </SelectContent>
                 </Select>
               </div>
+              {(() => {
+                const chosen = products.find((p) => p.id === selectedProductId);
+                const avail = (chosen?.product_units ?? []).filter(
+                  (u) => u.status === "IN_STOCK" && (u.serial_number || u.lot_number)
+                );
+                if (avail.length === 0) return null;
+                return (
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-1.5">
+                      <Hash className="w-3.5 h-3.5 text-[#0B6E64]" />
+                      Número de serie a entregar (se imprimirá en el contrato PDF)
+                    </Label>
+                    <Select value={selectedUnitId} onValueChange={(v) => setSelectedUnitId(v ?? "")}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sin serie asignada (opcional)">
+                          {(val: string | null) => {
+                            if (!val) return "Sin serie asignada (opcional)";
+                            const u = avail.find((x) => x.id === val);
+                            return u ? (u.serial_number ? `S/N: ${u.serial_number}` : `Lote: ${u.lot_number}`) : val;
+                          }}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">Sin serie asignada</SelectItem>
+                        {avail.map((u) => (
+                          <SelectItem key={u.id} value={u.id}>
+                            {u.serial_number ? `S/N: ${u.serial_number}` : `Lote: ${u.lot_number}`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                );
+              })()}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Cantidad *</Label>

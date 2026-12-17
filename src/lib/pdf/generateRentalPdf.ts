@@ -9,6 +9,7 @@ export type RentalPdfData = {
   clientPhone?: string | null;
   clientEmail?: string | null;
   productName: string;
+  serialNumber?: string | null;
   quantity: number;
   dailyRate: number;
   startDate: string;
@@ -138,7 +139,9 @@ export function generateRentalPdf(data: RentalPdfData): jsPDF {
     head: [["Equipo", "Cantidad", "Tarifa Semanal", "Semanas", "Total"]],
     body: [
       [
-        data.productName,
+        data.serialNumber
+          ? `${data.productName}\nN° de Serie: ${data.serialNumber}`
+          : data.productName,
         String(data.quantity),
         pdfCLP(data.dailyRate),
         String(weeks),

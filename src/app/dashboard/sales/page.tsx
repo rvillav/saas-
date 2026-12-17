@@ -23,7 +23,11 @@ import {
   Building2,
   FileCheck2,
   HelpCircle,
+  Download,
+  Hash,
 } from "lucide-react";
+import { exportToCsv } from "@/lib/exportCsv";
+import { ClientPicker } from "@/components/clients/ClientPicker";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,12 +58,21 @@ type Sale = {
   }[];
 };
 
+type AvailableUnit = {
+  id: string;
+  serial_number: string | null;
+  lot_number: string | null;
+  expiration_date: string | null;
+  status: string;
+};
+
 type Product = {
   id: string;
   name: string;
   sku: string | null;
   unit_price: number;
   current_stock: number;
+  product_units?: AvailableUnit[];
 };
 
 type SaleItem = {
@@ -69,6 +82,7 @@ type SaleItem = {
   quantity: number;
   unit_price: number;
   stock: number; // available
+  unit_ids: string[];
 };
 
 const PAYMENT_METHODS: Record<string, { label: string; icon: typeof Banknote }> = {
@@ -103,6 +117,13 @@ export default function SalesPage() {
   const [error, setError] = useState<string | null>(null);
   const [stockErrors, setStockErrors] = useState<Record<number, string>>({});
   const [page, setPage] = useState(0);
+  const [clientForm, setClientForm] = useState({
+    name: "",
+    rut: "",
+    email: "",
+    phone: "",
+    notes: "",
+  });
 
   const fetchSales = useCallback(async () => {
     setLoading(true);
@@ -118,15 +139,63 @@ export default function SalesPage() {
   const fetchProducts = useCallback(async () => {
     const { data } = await supabase
       .from("products")
-      .select("id, name, sku, unit_price, current_stock")
+      .select("id, name, sku, unit_price, current_stock, product_units(id, serial_number, lot_number, expiration_date, status)")
       .order("name");
-    setProducts(data ?? []);
+    setProducts((data ?? []) as unknown as Product[]);
   }, [supabase]);
 
   useEffect(() => {
     fetchSales();
     fetchProducts();
   }, [fetchSales, fetchProducts]);
+
+  // Soporta ?new=1 y ?fromQuote=<uuid>
+  useEffect(() => {
+    if (products.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const isNew = params.get("new") === "1";
+    const fromQuoteId = params.get("fromQuote");
+    if (isNew) {
+      setShowModal(true);
+      window.history.replaceState({}, "", "/dashboard/sales");
+      return;
+    }
+    if (fromQuoteId) {
+      window.history.replaceState({}, "", "/dashboard/sales");
+      supabase
+        .from("quotes")
+        .select("client_name, client_rut, client_email, client_phone, notes, quote_number, quote_items(product_id, quantity, unit_price)")
+        .eq("id", fromQuoteId)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (!data) return;
+          setClientForm({
+            name: data.client_name ?? "",
+            rut: data.client_rut ?? "",
+            email: data.client_email ?? "",
+            phone: data.client_phone ?? "",
+            notes: `Desde Cotización N° ${String(data.quote_number ?? "").padStart(4, "0")}${data.notes ? ` · ${data.notes}` : ""}`,
+          });
+          const mapped: SaleItem[] = [];
+          for (const qi of (data.quote_items ?? []) as Array<{ product_id: string | null; quantity: number; unit_price: number }>) {
+            if (!qi.product_id) continue;
+            const prod = products.find((p) => p.id === qi.product_id);
+            if (!prod) continue;
+            mapped.push({
+              product_id: prod.id,
+              name: prod.name,
+              sku: prod.sku,
+              quantity: qi.quantity,
+              unit_price: Number(qi.unit_price),
+              stock: prod.current_stock,
+              unit_ids: [],
+            });
+          }
+          setItems(mapped);
+          setShowModal(true);
+        });
+    }
+  }, [products, supabase]);
 
   // ── Filtered sales ────────────────────────────────────────────────────────
   const filtered = sales.filter((s) =>
@@ -154,7 +223,7 @@ export default function SalesPage() {
   function addItem() {
     setItems((prev) => [
       ...prev,
-      { product_id: "", name: "", sku: null, quantity: 1, unit_price: 0, stock: 0 },
+      { product_id: "", name: "", sku: null, quantity: 1, unit_price: 0, stock: 0, unit_ids: [] },
     ]);
   }
 
@@ -163,7 +232,7 @@ export default function SalesPage() {
       const updated = [...prev];
       if (field === "product_id") {
         const p = products.find((pr) => pr.id === value);
-        if (p) updated[idx] = { product_id: p.id, name: p.name, sku: p.sku, quantity: 1, unit_price: p.unit_price, stock: p.current_stock };
+        if (p) updated[idx] = { product_id: p.id, name: p.name, sku: p.sku, quantity: 1, unit_price: p.unit_price, stock: p.current_stock, unit_ids: [] };
       } else if (field === "quantity") {
         updated[idx] = { ...updated[idx], quantity: Math.max(1, Number(value)) };
       } else if (field === "unit_price") {
@@ -173,6 +242,23 @@ export default function SalesPage() {
     });
     // Clear stock error for this row
     setStockErrors((prev) => { const n = { ...prev }; delete n[idx]; return n; });
+  }
+
+  function toggleItemUnit(idx: number, unitId: string) {
+    setItems((prev) =>
+      prev.map((it, i) => {
+        if (i !== idx) return it;
+        const exists = it.unit_ids.includes(unitId);
+        const nextIds = exists
+          ? it.unit_ids.filter((id) => id !== unitId)
+          : [...it.unit_ids, unitId];
+        return {
+          ...it,
+          unit_ids: nextIds,
+          quantity: Math.max(it.quantity, nextIds.length),
+        };
+      })
+    );
   }
 
   function removeItem(idx: number) {
@@ -228,16 +314,19 @@ export default function SalesPage() {
     setSaving(true);
     setError(null);
 
-    const formData = new FormData(e.currentTarget);
-
     const res = await createSale({
-      client_name: formData.get("client_name") as string,
-      client_rut: (formData.get("client_rut") as string) || null,
-      client_email: (formData.get("client_email") as string) || null,
-      client_phone: (formData.get("client_phone") as string) || null,
+      client_name: clientForm.name,
+      client_rut: clientForm.rut || null,
+      client_email: clientForm.email || null,
+      client_phone: clientForm.phone || null,
       payment_method: paymentMethod as "CASH" | "TRANSFER" | "CARD" | "CHECK" | "OTHER",
-      notes: (formData.get("notes") as string) || null,
-      items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity, unit_price: i.unit_price })),
+      notes: clientForm.notes || null,
+      items: items.map((i) => ({
+        product_id: i.product_id,
+        quantity: i.quantity,
+        unit_price: i.unit_price,
+        unit_ids: i.unit_ids.length > 0 ? i.unit_ids : undefined,
+      })),
     });
 
     if (!res.ok) {
@@ -248,10 +337,29 @@ export default function SalesPage() {
 
     setShowModal(false);
     setItems([]);
+    setClientForm({ name: "", rut: "", email: "", phone: "", notes: "" });
     setPaymentMethod("CASH");
     await fetchSales();
     await fetchProducts();
     setSaving(false);
+  }
+
+  function handleExportCsv() {
+    exportToCsv(
+      `ventas-medstock-${new Date().toISOString().slice(0, 10)}.csv`,
+      ["N° Venta", "Fecha", "Cliente", "RUT", "Método de pago", "Neto", "IVA", "Total", "Estado"],
+      filtered.map((s) => [
+        String(s.sale_number).padStart(4, "0"),
+        new Date(s.created_at).toLocaleDateString("es-CL"),
+        s.client_name,
+        s.client_rut,
+        PAYMENT_METHODS[s.payment_method]?.label ?? s.payment_method,
+        s.subtotal,
+        s.tax_amount,
+        s.total_amount,
+        STATUS_CFG[s.status]?.label ?? s.status,
+      ])
+    );
   }
 
   return (
@@ -261,12 +369,27 @@ export default function SalesPage() {
           <h1 className="text-3xl font-bold tracking-tight">Ventas</h1>
           <p className="text-muted-foreground mt-1">Registra ventas y descuenta el stock automáticamente</p>
         </div>
-        {canWrite && (
-          <Button onClick={() => { setItems([]); setPaymentMethod("CASH"); setError(null); setShowModal(true); }} className="gap-2">
-            <Plus className="w-4 h-4" />
-            Nueva Venta
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleExportCsv} className="gap-1.5">
+            <Download className="w-4 h-4" />
+            Exportar CSV
           </Button>
-        )}
+          {canWrite && (
+            <Button
+              onClick={() => {
+                setItems([]);
+                setClientForm({ name: "", rut: "", email: "", phone: "", notes: "" });
+                setPaymentMethod("CASH");
+                setError(null);
+                setShowModal(true);
+              }}
+              className="gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              Nueva venta
+            </Button>
+          )}
+        </div>
       </div>
 
       {error && !showModal && (
@@ -434,23 +557,56 @@ export default function SalesPage() {
             )}
 
             <div className="space-y-4 p-4 rounded-xl bg-muted/30 border">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Datos del cliente</p>
+              <p className="text-xs font-semibold text-muted-foreground">Datos del cliente</p>
+              <ClientPicker
+                onSelect={(c) =>
+                  setClientForm((prev) => ({
+                    ...prev,
+                    name: c.full_name,
+                    rut: c.rut ?? "",
+                    email: c.email ?? "",
+                    phone: c.phone ?? "",
+                  }))
+                }
+              />
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2 sm:col-span-1 space-y-2">
                   <Label>Nombre *</Label>
-                  <Input name="client_name" required placeholder="Nombre del cliente" />
+                  <Input
+                    name="client_name"
+                    required
+                    value={clientForm.name}
+                    onChange={(e) => setClientForm((f) => ({ ...f, name: e.target.value }))}
+                    placeholder="Nombre del cliente"
+                  />
                 </div>
                 <div className="col-span-2 sm:col-span-1 space-y-2">
                   <Label>RUT</Label>
-                  <Input name="client_rut" placeholder="12.345.678-9" />
+                  <Input
+                    name="client_rut"
+                    value={clientForm.rut}
+                    onChange={(e) => setClientForm((f) => ({ ...f, rut: e.target.value }))}
+                    placeholder="12.345.678-9"
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Email</Label>
-                  <Input name="client_email" type="email" placeholder="correo@ejemplo.cl" />
+                  <Input
+                    name="client_email"
+                    type="email"
+                    value={clientForm.email}
+                    onChange={(e) => setClientForm((f) => ({ ...f, email: e.target.value }))}
+                    placeholder="correo@ejemplo.cl"
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Teléfono</Label>
-                  <Input name="client_phone" placeholder="+56 9 1234 5678" />
+                  <Input
+                    name="client_phone"
+                    value={clientForm.phone}
+                    onChange={(e) => setClientForm((f) => ({ ...f, phone: e.target.value }))}
+                    placeholder="+56 9 1234 5678"
+                  />
                 </div>
               </div>
             </div>
@@ -566,12 +722,49 @@ export default function SalesPage() {
                           </p>
                         ) : item.product_id ? (
                           <p className="text-xs text-muted-foreground">
-                            Disponible: <span className={item.stock - item.quantity < 5 ? "text-amber-500" : "text-emerald-500"}>{item.stock - item.quantity}</span> unidades tras la venta
+                            Disponible: <span className={item.stock - item.quantity < 5 ? "text-amber-700 font-semibold" : "text-[#0B6E64] font-semibold"}>{item.stock - item.quantity}</span> unidades tras la venta
                           </p>
                         ) : (
                           <p className="text-xs text-muted-foreground">Seleccione un producto para ver el stock</p>
                         )}
                       </div>
+
+                      {/* Selector de N° de Serie disponibles en bodega */}
+                      {(() => {
+                        const prod = products.find((p) => p.id === item.product_id);
+                        const availUnits = (prod?.product_units ?? []).filter(
+                          (u) => u.status === "IN_STOCK" && (u.serial_number || u.lot_number)
+                        );
+                        if (availUnits.length === 0) return null;
+                        return (
+                          <div className="border-t border-border/60 pt-2 space-y-1.5">
+                            <p className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                              <Hash className="h-3 w-3 text-[#0B6E64]" />
+                              Series / lotes disponibles (opcional — selecciona las unidades entregadas):
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {availUnits.map((u) => {
+                                const selected = item.unit_ids.includes(u.id);
+                                return (
+                                  <button
+                                    key={u.id}
+                                    type="button"
+                                    onClick={() => toggleItemUnit(idx, u.id)}
+                                    className={`rounded-md border px-2 py-1 text-[11px] font-mono transition-colors ${
+                                      selected
+                                        ? "border-[#0B6E64] bg-[#0B6E64] text-white font-semibold"
+                                        : "border-border bg-white text-foreground hover:border-[#0B6E64]"
+                                    }`}
+                                  >
+                                    {u.serial_number ? `S/N: ${u.serial_number}` : `Lote: ${u.lot_number}`}
+                                    {u.expiration_date ? ` · Venc ${u.expiration_date}` : ""}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
                   ))}
                 </div>
@@ -600,6 +793,8 @@ export default function SalesPage() {
               <Textarea
                 name="notes"
                 rows={2}
+                value={clientForm.notes}
+                onChange={(e) => setClientForm((f) => ({ ...f, notes: e.target.value }))}
                 placeholder="Observaciones de la venta..."
                 className="resize-none"
               />

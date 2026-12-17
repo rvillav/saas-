@@ -23,7 +23,9 @@ import {
   Clock,
   TrendingUp,
   PackagePlus,
+  Users,
 } from "lucide-react";
+import { CommandPalette } from "@/components/dashboard/CommandPalette";
 import { useState, useEffect } from "react";
 import {
   RoleProvider,
@@ -81,6 +83,7 @@ const navEntries: NavEntry[] = [
     label: "Comercial",
     icon: ShoppingCart,
     children: [
+      { kind: "leaf", label: "Clientes", href: "/dashboard/clients", icon: Users },
       { kind: "leaf", label: "Ventas", href: "/dashboard/sales", icon: ShoppingCart },
       { kind: "leaf", label: "Cotizaciones", href: "/dashboard/quotes", icon: FileText },
       { kind: "leaf", label: "Arriendos", href: "/dashboard/rentals", icon: KeyRound },
@@ -371,6 +374,8 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex-1" />
+
+          <CommandPalette />
 
           {profile && (
             <div className="flex items-center gap-3">
