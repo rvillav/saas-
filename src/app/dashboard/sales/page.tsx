@@ -70,12 +70,16 @@ type Product = {
   id: string;
   name: string;
   sku: string | null;
+  brand: string | null;
+  category: string;
   unit_price: number;
   current_stock: number;
   product_units?: AvailableUnit[];
 };
 
 type SaleItem = {
+  _rowId: string;
+  kitParentRowId?: string;
   product_id: string;
   name: string;
   sku: string | null;
@@ -139,10 +143,27 @@ export default function SalesPage() {
   const fetchProducts = useCallback(async () => {
     const { data } = await supabase
       .from("products")
-      .select("id, name, sku, unit_price, current_stock, product_units(id, serial_number, lot_number, expiration_date, status)")
+      .select("id, name, sku, brand, category, unit_price, current_stock, product_units(id, serial_number, lot_number, expiration_date, status)")
       .order("name");
     setProducts((data ?? []) as unknown as Product[]);
   }, [supabase]);
+
+  const findDefaultHeatedTube = useCallback(
+    (cpapBrand: string | null): Product | undefined => {
+      const tubes = products.filter((p) => p.category === "TUBO_CALEFACCIONADO");
+      if (tubes.length === 0) return undefined;
+      if (cpapBrand) {
+        const sameBrandInStock = tubes.find(
+          (t) =>
+            t.current_stock > 0 &&
+            (t.brand ?? "").trim().toLowerCase() === cpapBrand.trim().toLowerCase()
+        );
+        if (sameBrandInStock) return sameBrandInStock;
+      }
+      return tubes.find((t) => t.current_stock > 0) ?? tubes[0];
+    },
+    [products]
+  );
 
   useEffect(() => {
     fetchSales();
@@ -176,12 +197,19 @@ export default function SalesPage() {
             phone: data.client_phone ?? "",
             notes: `Desde Cotización N° ${String(data.quote_number ?? "").padStart(4, "0")}${data.notes ? ` · ${data.notes}` : ""}`,
           });
+          const quoteItems = (data.quote_items ?? []) as Array<{ product_id: string | null; quantity: number; unit_price: number }>;
+          const quoteHasTube = quoteItems.some((qi) => {
+            const p = products.find((pr) => pr.id === qi.product_id);
+            return p?.category === "TUBO_CALEFACCIONADO";
+          });
           const mapped: SaleItem[] = [];
-          for (const qi of (data.quote_items ?? []) as Array<{ product_id: string | null; quantity: number; unit_price: number }>) {
+          for (const qi of quoteItems) {
             if (!qi.product_id) continue;
             const prod = products.find((p) => p.id === qi.product_id);
             if (!prod) continue;
+            const rowId = crypto.randomUUID();
             mapped.push({
+              _rowId: rowId,
               product_id: prod.id,
               name: prod.name,
               sku: prod.sku,
@@ -190,12 +218,28 @@ export default function SalesPage() {
               stock: prod.current_stock,
               unit_ids: [],
             });
+            if (prod.category === "CPAP" && !quoteHasTube) {
+              const tube = findDefaultHeatedTube(prod.brand);
+              if (tube) {
+                mapped.push({
+                  _rowId: crypto.randomUUID(),
+                  kitParentRowId: rowId,
+                  product_id: tube.id,
+                  name: tube.name,
+                  sku: tube.sku,
+                  quantity: qi.quantity,
+                  unit_price: 0,
+                  stock: tube.current_stock,
+                  unit_ids: [],
+                });
+              }
+            }
           }
           setItems(mapped);
           setShowModal(true);
         });
     }
-  }, [products, supabase]);
+  }, [products, supabase, findDefaultHeatedTube]);
 
   // ── Filtered sales ────────────────────────────────────────────────────────
   const filtered = sales.filter((s) =>
@@ -223,25 +267,84 @@ export default function SalesPage() {
   function addItem() {
     setItems((prev) => [
       ...prev,
-      { product_id: "", name: "", sku: null, quantity: 1, unit_price: 0, stock: 0, unit_ids: [] },
+      {
+        _rowId: crypto.randomUUID(),
+        product_id: "",
+        name: "",
+        sku: null,
+        quantity: 1,
+        unit_price: 0,
+        stock: 0,
+        unit_ids: [],
+      },
     ]);
   }
 
   function updateItem(idx: number, field: string, value: string | number) {
     setItems((prev) => {
-      const updated = [...prev];
+      let updated = [...prev];
+      const current = updated[idx];
+      if (!current) return prev;
+
       if (field === "product_id") {
         const p = products.find((pr) => pr.id === value);
-        if (p) updated[idx] = { product_id: p.id, name: p.name, sku: p.sku, quantity: 1, unit_price: p.unit_price, stock: p.current_stock, unit_ids: [] };
+        if (p) {
+          const nextRow: SaleItem = {
+            ...current,
+            product_id: p.id,
+            name: p.name,
+            sku: p.sku,
+            quantity: current.quantity || 1,
+            unit_price: current.kitParentRowId ? 0 : p.unit_price,
+            stock: p.current_stock,
+            unit_ids: [],
+          };
+          updated[idx] = nextRow;
+
+          // Quitar tubo kit previo si este ítem ya no es CPAP (o cambió de CPAP)
+          updated = updated.filter((it) => it.kitParentRowId !== current._rowId);
+
+          // Si es un equipo CPAP, incluir automáticamente 1 tubo calefaccionado por unidad
+          if (p.category === "CPAP" && !current.kitParentRowId) {
+            const defaultTube = findDefaultHeatedTube(p.brand);
+            if (defaultTube) {
+              const newIdx = updated.findIndex((it) => it._rowId === current._rowId);
+              updated.splice(newIdx + 1, 0, {
+                _rowId: crypto.randomUUID(),
+                kitParentRowId: current._rowId,
+                product_id: defaultTube.id,
+                name: defaultTube.name,
+                sku: defaultTube.sku,
+                quantity: nextRow.quantity,
+                unit_price: 0,
+                stock: defaultTube.current_stock,
+                unit_ids: [],
+              });
+            }
+          }
+        }
       } else if (field === "quantity") {
-        updated[idx] = { ...updated[idx], quantity: Math.max(1, Number(value)) };
+        const nextQty = Math.max(1, Number(value));
+        updated[idx] = { ...current, quantity: nextQty };
+        // Sincronizar cantidad del tubo calefaccionado vinculado al kit CPAP
+        updated = updated.map((it) =>
+          it.kitParentRowId === current._rowId ? { ...it, quantity: nextQty } : it
+        );
       } else if (field === "unit_price") {
-        updated[idx] = { ...updated[idx], unit_price: Number(value) };
+        updated[idx] = { ...current, unit_price: Number(value) };
       }
       return updated;
     });
-    // Clear stock error for this row
     setStockErrors((prev) => { const n = { ...prev }; delete n[idx]; return n; });
+  }
+
+  function removeItem(idx: number) {
+    setItems((prev) => {
+      const target = prev[idx];
+      if (!target) return prev;
+      return prev.filter((it, i) => i !== idx && it.kitParentRowId !== target._rowId);
+    });
+    setStockErrors({});
   }
 
   function toggleItemUnit(idx: number, unitId: string) {
@@ -259,11 +362,6 @@ export default function SalesPage() {
         };
       })
     );
-  }
-
-  function removeItem(idx: number) {
-    setItems((prev) => prev.filter((_, i) => i !== idx));
-    setStockErrors((prev) => { const n = { ...prev }; delete n[idx]; return n; });
   }
 
   // Prices are IVA-included — extract neto and IVA.
@@ -658,7 +756,19 @@ export default function SalesPage() {
               ) : (
                 <div className="space-y-3">
                   {items.map((item, idx) => (
-                    <div key={idx} className="rounded-xl bg-muted/20 border p-3 space-y-3">
+                    <div
+                      key={item._rowId}
+                      className={`rounded-xl border p-3 space-y-3 ${
+                        item.kitParentRowId
+                          ? "ml-4 border-[#CBE5E1] bg-[#F2F9F8]"
+                          : "bg-muted/20"
+                      }`}
+                    >
+                      {item.kitParentRowId && (
+                        <div className="flex items-center justify-between text-xs font-medium text-[#0B6E64]">
+                          <span>↳ Incluido en kit CPAP (descuenta de inventario, $0 adicional)</span>
+                        </div>
+                      )}
                       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
                         <Select
                           value={item.product_id}
