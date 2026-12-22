@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { friendlyError } from "@/lib/errors";
+import { ensureClientExists } from "@/lib/clients/ensureClient";
 
 const QuoteItemSchema = z.object({
   product_id: z.string().uuid(),
@@ -94,7 +95,15 @@ export async function createQuote(
 
   if (itemsError) return { ok: false, error: friendlyError(itemsError.message) };
 
+  await ensureClientExists(supabase, profile.organization_id, {
+    full_name: client_name,
+    rut: client_rut,
+    phone: client_phone,
+    email: client_email,
+  });
+
   revalidatePath("/dashboard/quotes");
+  revalidatePath("/dashboard/clients");
   return { ok: true, id: quote.id };
 }
 

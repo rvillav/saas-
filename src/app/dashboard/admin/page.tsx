@@ -29,6 +29,7 @@ import {
 
 import { Input } from "@/components/ui/input";
 import { OrganizationSettings } from "./OrganizationSettings";
+import { DemoRequestsPanel } from "./DemoRequestsPanel";
 import {
   Table,
   TableBody,
@@ -223,6 +224,8 @@ export default function AdminPage() {
       </div>
 
       <OrganizationSettings userCount={users.length} />
+
+      {isSuperAdmin(profile.role) && <DemoRequestsPanel />}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {(["ADMIN", "USER", "VIEWER"] as const).map((role) => {

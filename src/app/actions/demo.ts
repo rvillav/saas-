@@ -65,3 +65,42 @@ export async function submitDemoRequest(
 
   return { status: "success" };
 }
+
+const DemoStatusSchema = z.enum(["NEW", "CONTACTED", "WON", "LOST"]);
+
+export async function updateDemoRequestStatus(
+  id: string,
+  status: z.infer<typeof DemoStatusSchema>
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!z.string().uuid().safeParse(id).success) {
+    return { ok: false, error: "ID inválido." };
+  }
+  const statusParsed = DemoStatusSchema.safeParse(status);
+  if (!statusParsed.success) {
+    return { ok: false, error: "Estado inválido." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "No autenticado." };
+
+  const { data: profile } = await supabase
+    .from("users")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+
+  if (!profile || profile.role !== "SUPER_ADMIN") {
+    return { ok: false, error: "Solo SUPER_ADMIN puede gestionar solicitudes de demo." };
+  }
+
+  const { error } = await supabase
+    .from("demo_requests")
+    .update({ status: statusParsed.data })
+    .eq("id", id);
+
+  if (error) return { ok: false, error: "No se pudo actualizar el estado." };
+  return { ok: true };
+}

@@ -25,6 +25,7 @@ import {
   Pencil
 } from "lucide-react";
 import { downloadQuotePdf } from "@/lib/pdf/generateQuotePdf";
+import { ClientPicker } from "@/components/clients/ClientPicker";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,6 +85,10 @@ export default function QuotesPage() {
   
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [editingQuote, setEditingQuote] = useState<Quote | null>(null);
+  const [clientName, setClientName] = useState("");
+  const [clientRut, setClientRut] = useState("");
+  const [clientPhone, setClientPhone] = useState("");
+  const [clientEmail, setClientEmail] = useState("");
   
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -119,6 +124,10 @@ export default function QuotesPage() {
   function openCreate() {
     setModalMode("create");
     setEditingQuote(null);
+    setClientName("");
+    setClientRut("");
+    setClientPhone("");
+    setClientEmail("");
     setItems([]);
     setError(null);
     setShowModal(true);
@@ -128,6 +137,10 @@ export default function QuotesPage() {
     setLoading(true);
     setModalMode("edit");
     setEditingQuote(quote);
+    setClientName(quote.client_name ?? "");
+    setClientRut(quote.client_rut ?? "");
+    setClientPhone(quote.client_phone ?? "");
+    setClientEmail(quote.client_email ?? "");
     setError(null);
     setShowModal(true);
     
@@ -227,10 +240,10 @@ export default function QuotesPage() {
     const validUntil = validUntilDate.toISOString().split("T")[0];
 
     const payload = {
-      client_name: formData.get("client_name") as string,
-      client_email: (formData.get("client_email") as string) || null,
-      client_phone: (formData.get("client_phone") as string) || null,
-      client_rut: (formData.get("client_rut") as string) || null,
+      client_name: clientName.trim(),
+      client_email: clientEmail.trim() || null,
+      client_phone: clientPhone.trim() || null,
+      client_rut: clientRut.trim() || null,
       notes: (formData.get("notes") as string) || null,
       valid_until: modalMode === "edit" ? (editingQuote?.valid_until ?? validUntil) : validUntil,
       total_amount: total,
@@ -541,6 +554,14 @@ export default function QuotesPage() {
 
             <div className="space-y-4 p-4 rounded-xl bg-muted/30 border">
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Datos del cliente</p>
+              <ClientPicker
+                onSelect={(c) => {
+                  setClientName(c.full_name);
+                  setClientRut(c.rut ?? "");
+                  setClientPhone(c.phone ?? "");
+                  setClientEmail(c.email ?? "");
+                }}
+              />
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2 sm:col-span-1 space-y-2">
                   <Label>Nombre *</Label>
@@ -548,7 +569,8 @@ export default function QuotesPage() {
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
                       name="client_name"
-                      defaultValue={editingQuote?.client_name ?? ""}
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
                       required
                       placeholder="Hospital San Juan"
                       className="pl-9"
@@ -559,7 +581,8 @@ export default function QuotesPage() {
                   <Label>RUT</Label>
                   <Input
                     name="client_rut"
-                    defaultValue={editingQuote?.client_rut ?? ""}
+                    value={clientRut}
+                    onChange={(e) => setClientRut(e.target.value)}
                     placeholder="76.123.456-7"
                   />
                 </div>
@@ -569,7 +592,8 @@ export default function QuotesPage() {
                     <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
                       name="client_phone"
-                      defaultValue={editingQuote?.client_phone ?? ""}
+                      value={clientPhone}
+                      onChange={(e) => setClientPhone(e.target.value)}
                       placeholder="+56 9 1234 5678"
                       className="pl-9"
                     />
@@ -581,7 +605,8 @@ export default function QuotesPage() {
                     <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
                       name="client_email"
-                      defaultValue={editingQuote?.client_email ?? ""}
+                      value={clientEmail}
+                      onChange={(e) => setClientEmail(e.target.value)}
                       type="email"
                       placeholder="contacto@cliente.cl"
                       className="pl-9"

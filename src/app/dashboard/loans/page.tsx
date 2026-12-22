@@ -21,7 +21,9 @@ import {
   XCircle,
   Search,
   Calendar,
+  Hash,
 } from "lucide-react";
+import { ClientPicker } from "@/components/clients/ClientPicker";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,15 +45,24 @@ type Loan = {
   expected_return_date: string | null;
   actual_return_date: string | null;
   status: "ACTIVE" | "RETURNED" | "LOST";
+  serial_number: string | null;
   notes: string | null;
   created_at: string;
   products: { name: string } | null;
+};
+
+type ProductUnitOption = {
+  id: string;
+  serial_number: string | null;
+  lot_number: string | null;
+  status: string;
 };
 
 type Product = {
   id: string;
   name: string;
   current_stock: number;
+  product_units?: ProductUnitOption[];
 };
 
 const statusConfig: Record<
@@ -96,6 +107,7 @@ export default function LoansPage() {
 
   // Form State
   const [selectedProductId, setSelectedProductId] = useState("");
+  const [selectedUnitId, setSelectedUnitId] = useState("");
   const [borrowerName, setBorrowerName] = useState("");
   const [borrowerRut, setBorrowerRut] = useState("");
   const [borrowerPhone, setBorrowerPhone] = useState("");
@@ -108,7 +120,7 @@ export default function LoansPage() {
     setLoading(true);
     let query = supabase
       .from("loans")
-      .select(`id, borrower_name, borrower_rut, borrower_phone, borrower_email, quantity, start_date, expected_return_date, actual_return_date, status, notes, created_at, products (name)`)
+      .select(`id, borrower_name, borrower_rut, borrower_phone, borrower_email, quantity, start_date, expected_return_date, actual_return_date, status, serial_number, notes, created_at, products (name)`)
       .order("created_at", { ascending: false });
 
     if (filter !== "ALL") {
@@ -124,9 +136,9 @@ export default function LoansPage() {
   const fetchProducts = useCallback(async () => {
     const { data } = await supabase
       .from("products")
-      .select("id, name, current_stock")
+      .select("id, name, current_stock, product_units(id, serial_number, lot_number, status)")
       .order("name");
-    setProducts(data ?? []);
+    setProducts((data as unknown as Product[]) ?? []);
   }, [supabase]);
 
   useEffect(() => {
@@ -136,6 +148,7 @@ export default function LoansPage() {
 
   const resetForm = () => {
     setSelectedProductId("");
+    setSelectedUnitId("");
     setBorrowerName("");
     setBorrowerRut("");
     setBorrowerPhone("");
@@ -168,6 +181,7 @@ export default function LoansPage() {
 
     const res = await createLoan({
       product_id: selectedProductId,
+      unit_id: selectedUnitId || null,
       borrower_name: borrowerName,
       borrower_rut: borrowerRut || null,
       borrower_phone: borrowerPhone || null,
@@ -209,9 +223,15 @@ export default function LoansPage() {
     return (
       l.borrower_name.toLowerCase().includes(term) ||
       (l.borrower_rut && l.borrower_rut.toLowerCase().includes(term)) ||
-      (l.products?.name && l.products.name.toLowerCase().includes(term))
+      (l.products?.name && l.products.name.toLowerCase().includes(term)) ||
+      (l.serial_number && l.serial_number.toLowerCase().includes(term))
     );
   });
+
+  const selectedProduct = products.find((p) => p.id === selectedProductId);
+  const availableUnits = (selectedProduct?.product_units ?? []).filter(
+    (u) => u.status === "IN_STOCK" && (u.serial_number || u.lot_number)
+  );
 
   const activeCount = loans.filter((l) => l.status === "ACTIVE").length;
   const returnedCount = loans.filter((l) => l.status === "RETURNED").length;
@@ -343,7 +363,17 @@ export default function LoansPage() {
                       </TableCell>
                       <TableCell>
                         <p className="font-medium text-sm">{loan.products?.name ?? "Insumo eliminado"}</p>
-                        <p className="text-xs text-muted-foreground">{loan.quantity} unidad{loan.quantity > 1 ? "es" : ""}</p>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <span className="text-xs text-muted-foreground">
+                            {loan.quantity} unidad{loan.quantity > 1 ? "es" : ""}
+                          </span>
+                          {loan.serial_number && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#E6F4F1] text-[#0B6E64] text-[11px] font-mono font-medium">
+                              <Hash className="w-2.5 h-2.5" />
+                              {loan.serial_number}
+                            </span>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="text-sm">
                         {new Date(loan.start_date + "T12:00:00").toLocaleDateString("es-CL")}
@@ -413,6 +443,14 @@ export default function LoansPage() {
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 Datos del prestatario / paciente
               </p>
+              <ClientPicker
+                onSelect={(c) => {
+                  setBorrowerName(c.full_name);
+                  setBorrowerRut(c.rut ?? "");
+                  setBorrowerPhone(c.phone ?? "");
+                  setBorrowerEmail(c.email ?? "");
+                }}
+              />
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2 sm:col-span-1 space-y-1.5">
                   <Label htmlFor="borrowerName">Nombre Completo *</Label>
@@ -475,7 +513,13 @@ export default function LoansPage() {
               
               <div className="space-y-1.5">
                 <Label>Insumo *</Label>
-                <Select value={selectedProductId} onValueChange={(val) => setSelectedProductId(val || "")}>
+                <Select
+                  value={selectedProductId}
+                  onValueChange={(val) => {
+                    setSelectedProductId(val || "");
+                    setSelectedUnitId("");
+                  }}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Seleccionar insumo...">
                       {(val: string | null) => {
@@ -495,6 +539,46 @@ export default function LoansPage() {
                 </Select>
               </div>
 
+              {availableUnits.length > 0 && (
+                <div className="space-y-1.5">
+                  <Label className="flex items-center gap-1.5">
+                    <Hash className="w-3.5 h-3.5 text-[#0B6E64]" />
+                    N° de serie / lote (opcional)
+                  </Label>
+                  <Select
+                    value={selectedUnitId || "__none__"}
+                    onValueChange={(val) => {
+                      const next = !val || val === "__none__" ? "" : val;
+                      setSelectedUnitId(next);
+                      if (next) setQuantity("1");
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Sin vincular serie específica">
+                        {(val: string | null) => {
+                          if (!val || val === "__none__") return "Sin vincular serie específica";
+                          const u = availableUnits.find((unit) => unit.id === val);
+                          if (!u) return val;
+                          return u.serial_number
+                            ? `S/N: ${u.serial_number}`
+                            : `Lote: ${u.lot_number}`;
+                        }}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">Sin vincular serie específica</SelectItem>
+                      {availableUnits.map((u) => (
+                        <SelectItem key={u.id} value={u.id}>
+                          {u.serial_number
+                            ? `S/N: ${u.serial_number}`
+                            : `Lote: ${u.lot_number}`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="quantity">Cantidad *</Label>
@@ -503,6 +587,7 @@ export default function LoansPage() {
                     type="number"
                     min="1"
                     required
+                    disabled={!!selectedUnitId}
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value)}
                   />
@@ -516,7 +601,7 @@ export default function LoansPage() {
                       type="date"
                       value={expectedReturnDate}
                       onChange={(e) => setExpectedReturnDate(e.target.value)}
-                      className="pl-9 [color-scheme:dark]"
+                      className="pl-9"
                     />
                   </div>
                 </div>

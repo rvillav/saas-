@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { friendlyError } from "@/lib/errors";
+import { ensureClientExists } from "@/lib/clients/ensureClient";
 
 const SaleItemSchema = z.object({
   product_id: z.string().uuid(),
@@ -66,8 +67,16 @@ export async function createSale(
 
   if (rpcErr) return { ok: false, error: friendlyError(rpcErr.message) };
 
+  await ensureClientExists(supabase, profile.organization_id, {
+    full_name: client_name,
+    rut: client_rut,
+    phone: client_phone,
+    email: client_email,
+  });
+
   revalidatePath("/dashboard/sales");
   revalidatePath("/dashboard/products");
+  revalidatePath("/dashboard/clients");
   return { ok: true };
 }
 
