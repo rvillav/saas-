@@ -33,7 +33,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -641,288 +641,325 @@ export default function SalesPage() {
       )}
 
       <Dialog open={showModal} onOpenChange={setShowModal}>
-        <DialogContent className="sm:max-w-[700px] max-h-[92vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Nueva Venta</DialogTitle>
+        <DialogContent className="flex flex-col sm:max-w-3xl max-h-[90vh] p-0 gap-0 overflow-hidden">
+          <DialogHeader className="px-6 py-4 border-b border-border shrink-0">
+            <DialogTitle className="text-lg font-bold">Nueva Venta</DialogTitle>
           </DialogHeader>
 
-          <form onSubmit={handleCreate} className="space-y-6 py-4">
-            {error && (
-              <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                {error}
-              </div>
-            )}
-
-            <div className="space-y-4 p-4 rounded-xl bg-muted/30 border">
-              <p className="text-xs font-semibold text-muted-foreground">Datos del cliente</p>
-              <ClientPicker
-                onSelect={(c) =>
-                  setClientForm((prev) => ({
-                    ...prev,
-                    name: c.full_name,
-                    rut: c.rut ?? "",
-                    email: c.email ?? "",
-                    phone: c.phone ?? "",
-                  }))
-                }
-              />
-              <div className="grid grid-cols-2 gap-4">
-                <div className="col-span-2 sm:col-span-1 space-y-2">
-                  <Label>Nombre *</Label>
-                  <Input
-                    name="client_name"
-                    required
-                    value={clientForm.name}
-                    onChange={(e) => setClientForm((f) => ({ ...f, name: e.target.value }))}
-                    placeholder="Nombre del cliente"
-                  />
-                </div>
-                <div className="col-span-2 sm:col-span-1 space-y-2">
-                  <Label>RUT</Label>
-                  <Input
-                    name="client_rut"
-                    value={clientForm.rut}
-                    onChange={(e) => setClientForm((f) => ({ ...f, rut: e.target.value }))}
-                    placeholder="12.345.678-9"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Email</Label>
-                  <Input
-                    name="client_email"
-                    type="email"
-                    value={clientForm.email}
-                    onChange={(e) => setClientForm((f) => ({ ...f, email: e.target.value }))}
-                    placeholder="correo@ejemplo.cl"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Teléfono</Label>
-                  <Input
-                    name="client_phone"
-                    value={clientForm.phone}
-                    onChange={(e) => setClientForm((f) => ({ ...f, phone: e.target.value }))}
-                    placeholder="+56 9 1234 5678"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-3 p-4 rounded-xl bg-muted/30 border">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Método de pago</p>
-              <div className="flex flex-wrap gap-2">
-                {Object.entries(PAYMENT_METHODS).map(([key, pm]) => {
-                  const Icon = pm.icon;
-                  const isSelected = paymentMethod === key;
-                  return (
-                    <Button
-                      type="button"
-                      key={key}
-                      variant={isSelected ? "default" : "secondary"}
-                      size="sm"
-                      onClick={() => setPaymentMethod(key)}
-                      className="gap-2"
-                    >
-                      <Icon className="w-4 h-4" />
-                      {pm.label}
-                    </Button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label>Productos *</Label>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={addItem}
-                  disabled={products.filter(p => p.current_stock > 0).length === 0}
-                  className="h-8 gap-1 text-primary"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Agregar línea
-                </Button>
-              </div>
-
-              {items.length === 0 ? (
-                <div className="p-6 text-center text-muted-foreground text-sm border border-dashed rounded-xl">
-                  <ShoppingCart className="w-6 h-6 mx-auto mb-2 opacity-50" />
-                  Agrega los productos de esta venta
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {items.map((item, idx) => (
-                    <div
-                      key={item._rowId}
-                      className={`rounded-xl border p-3 space-y-3 ${
-                        item.kitParentRowId
-                          ? "ml-4 border-[#CBE5E1] bg-[#F2F9F8]"
-                          : "bg-muted/20"
-                      }`}
-                    >
-                      {item.kitParentRowId && (
-                        <div className="flex items-center justify-between text-xs font-medium text-[#0B6E64]">
-                          <span>↳ Incluido en kit CPAP (descuenta de inventario, $0 adicional)</span>
-                        </div>
-                      )}
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                        <Select
-                          value={item.product_id}
-                          onValueChange={(val) => updateItem(idx, "product_id", val as string)}
-                        >
-                          <SelectTrigger className="flex-1 min-w-[200px]">
-                            <SelectValue placeholder="Seleccionar producto...">
-                              {(val: string | null) => {
-                                if (!val) return "Seleccionar producto...";
-                                const p = products.find((pr) => pr.id === val);
-                                return p ? `${p.name}${p.sku ? ` [${p.sku}]` : ""}` : val;
-                              }}
-                            </SelectValue>
-                          </SelectTrigger>
-                          <SelectContent>
-                            {products.map((p) => (
-                              <SelectItem key={p.id} value={p.id} disabled={p.current_stock === 0}>
-                                {p.name}{p.sku ? ` [${p.sku}]` : ""} — Stock: {p.current_stock}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-
-                        <div className="flex items-center gap-2 w-full sm:w-auto">
-                          <Input
-                            type="number"
-                            min="1"
-                            max={item.stock}
-                            value={item.quantity}
-                            onChange={(e) => updateItem(idx, "quantity", e.target.value)}
-                            className={`w-20 text-center ${stockErrors[idx] ? "border-destructive focus-visible:ring-destructive" : ""}`}
-                          />
-                          <Input
-                            type="number"
-                            step="1"
-                            min="0"
-                            value={item.unit_price}
-                            onChange={(e) => updateItem(idx, "unit_price", e.target.value)}
-                            className="w-28 text-right"
-                          />
-                          <span className="text-sm font-medium w-28 text-right shrink-0">
-                            {formatCLP(item.quantity * item.unit_price)}
-                          </span>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => removeItem(idx)}
-                            className="text-muted-foreground hover:text-destructive shrink-0"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-center justify-between px-1">
-                        {stockErrors[idx] ? (
-                          <p className="text-xs text-destructive flex items-center gap-1">
-                            <AlertCircle className="w-3.5 h-3.5" />
-                            {stockErrors[idx]}
-                          </p>
-                        ) : item.product_id ? (
-                          <p className="text-xs text-muted-foreground">
-                            Disponible: <span className={item.stock - item.quantity < 5 ? "text-amber-700 font-semibold" : "text-[#0B6E64] font-semibold"}>{item.stock - item.quantity}</span> unidades tras la venta
-                          </p>
-                        ) : (
-                          <p className="text-xs text-muted-foreground">Seleccione un producto para ver el stock</p>
-                        )}
-                      </div>
-
-                      {/* Selector de N° de Serie disponibles en bodega */}
-                      {(() => {
-                        const prod = products.find((p) => p.id === item.product_id);
-                        const availUnits = (prod?.product_units ?? []).filter(
-                          (u) => u.status === "IN_STOCK" && (u.serial_number || u.lot_number)
-                        );
-                        if (availUnits.length === 0) return null;
-                        return (
-                          <div className="border-t border-border/60 pt-2 space-y-1.5">
-                            <p className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                              <Hash className="h-3 w-3 text-[#0B6E64]" />
-                              Series / lotes disponibles (opcional — selecciona las unidades entregadas):
-                            </p>
-                            <div className="flex flex-wrap gap-1.5">
-                              {availUnits.map((u) => {
-                                const selected = item.unit_ids.includes(u.id);
-                                return (
-                                  <button
-                                    key={u.id}
-                                    type="button"
-                                    onClick={() => toggleItemUnit(idx, u.id)}
-                                    className={`rounded-md border px-2 py-1 text-[11px] font-mono transition-colors ${
-                                      selected
-                                        ? "border-[#0B6E64] bg-[#0B6E64] text-white font-semibold"
-                                        : "border-border bg-white text-foreground hover:border-[#0B6E64]"
-                                    }`}
-                                  >
-                                    {u.serial_number ? `S/N: ${u.serial_number}` : `Lote: ${u.lot_number}`}
-                                    {u.expiration_date ? ` · Venc ${u.expiration_date}` : ""}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  ))}
+          <form onSubmit={handleCreate} className="flex flex-col flex-1 min-h-0">
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 min-h-0">
+              {error && (
+                <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  {error}
                 </div>
               )}
-            </div>
 
-            {items.length > 0 && (
-              <div className="p-4 rounded-xl bg-primary/5 border border-primary/10 space-y-1.5">
-                <div className="flex justify-between text-sm text-muted-foreground">
-                  <span>Neto (sin IVA)</span>
-                  <span>{formatCLP(subtotal)}</span>
-                </div>
-                <div className="flex justify-between text-sm text-muted-foreground">
-                  <span>IVA incluido (19%)</span>
-                  <span>{formatCLP(tax)}</span>
-                </div>
-                <div className="flex justify-between text-base font-bold pt-1 border-t border-primary/10 mt-2">
-                  <span>Total (IVA incluido)</span>
-                  <span className="text-primary">{formatCLP(total)}</span>
+              <div className="space-y-4 p-4 rounded-xl bg-muted/30 border">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Datos del cliente</p>
+                <ClientPicker
+                  onSelect={(c) =>
+                    setClientForm((prev) => ({
+                      ...prev,
+                      name: c.full_name,
+                      rut: c.rut ?? "",
+                      email: c.email ?? "",
+                      phone: c.phone ?? "",
+                    }))
+                  }
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label>Nombre *</Label>
+                    <Input
+                      name="client_name"
+                      required
+                      value={clientForm.name}
+                      onChange={(e) => setClientForm((f) => ({ ...f, name: e.target.value }))}
+                      placeholder="Nombre del cliente"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>RUT</Label>
+                    <Input
+                      name="client_rut"
+                      value={clientForm.rut}
+                      onChange={(e) => setClientForm((f) => ({ ...f, rut: e.target.value }))}
+                      placeholder="12.345.678-9"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Email</Label>
+                    <Input
+                      name="client_email"
+                      type="email"
+                      value={clientForm.email}
+                      onChange={(e) => setClientForm((f) => ({ ...f, email: e.target.value }))}
+                      placeholder="correo@ejemplo.cl"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Teléfono</Label>
+                    <Input
+                      name="client_phone"
+                      value={clientForm.phone}
+                      onChange={(e) => setClientForm((f) => ({ ...f, phone: e.target.value }))}
+                      placeholder="+56 9 1234 5678"
+                    />
+                  </div>
                 </div>
               </div>
-            )}
 
-            <div className="space-y-2">
-              <Label>Notas</Label>
-              <Textarea
-                name="notes"
-                rows={2}
-                value={clientForm.notes}
-                onChange={(e) => setClientForm((f) => ({ ...f, notes: e.target.value }))}
-                placeholder="Observaciones de la venta..."
-                className="resize-none"
-              />
+              <div className="space-y-3 p-4 rounded-xl bg-muted/30 border">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Método de pago</p>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(PAYMENT_METHODS).map(([key, pm]) => {
+                    const Icon = pm.icon;
+                    const isSelected = paymentMethod === key;
+                    return (
+                      <Button
+                        type="button"
+                        key={key}
+                        variant={isSelected ? "default" : "secondary"}
+                        size="default"
+                        onClick={() => setPaymentMethod(key)}
+                        className="h-9 px-3.5 gap-2"
+                      >
+                        <Icon className="w-4 h-4" />
+                        {pm.label}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold">Productos *</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={addItem}
+                    disabled={products.filter(p => p.current_stock > 0).length === 0}
+                    className="h-9 px-3 gap-1.5 text-[#0B6E64] border-[#CBE5E1] hover:bg-[#E6F4F1]"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Agregar línea
+                  </Button>
+                </div>
+
+                {items.length === 0 ? (
+                  <div className="p-6 text-center text-muted-foreground text-sm border border-dashed rounded-xl">
+                    <ShoppingCart className="w-6 h-6 mx-auto mb-2 opacity-50" />
+                    Agrega los productos de esta venta
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {items.map((item, idx) => (
+                      <div
+                        key={item._rowId}
+                        className={`rounded-xl border p-3.5 space-y-3 ${
+                          item.kitParentRowId
+                            ? "ml-4 border-[#CBE5E1] bg-[#F2F9F8]"
+                            : "bg-muted/20"
+                        }`}
+                      >
+                        {item.kitParentRowId && (
+                          <div className="flex items-center justify-between text-xs font-medium text-[#0B6E64]">
+                            <span>↳ Incluido en kit CPAP (descuenta de inventario, $0 adicional)</span>
+                          </div>
+                        )}
+                        <div className="flex flex-col gap-3">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Select
+                              value={item.product_id}
+                              onValueChange={(val) => updateItem(idx, "product_id", val as string)}
+                            >
+                              <SelectTrigger className="flex-1 min-w-0 h-9">
+                                <SelectValue placeholder="Seleccionar producto...">
+                                  {(val: string | null) => {
+                                    if (!val) return "Seleccionar producto...";
+                                    const p = products.find((pr) => pr.id === val);
+                                    return p ? `${p.name}${p.sku ? ` [${p.sku}]` : ""}` : val;
+                                  }}
+                                </SelectValue>
+                              </SelectTrigger>
+                              <SelectContent>
+                                {products.map((p) => (
+                                  <SelectItem key={p.id} value={p.id} disabled={p.current_stock === 0}>
+                                    {p.name}{p.sku ? ` [${p.sku}]` : ""} — Stock: {p.current_stock}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => removeItem(idx)}
+                              title="Eliminar línea"
+                              className="text-muted-foreground hover:text-destructive shrink-0 h-9 w-9"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-3 items-end">
+                            <div className="space-y-1">
+                              <Label className="text-xs text-muted-foreground">Cantidad</Label>
+                              <Input
+                                type="number"
+                                min="1"
+                                max={item.stock}
+                                value={item.quantity}
+                                onChange={(e) => updateItem(idx, "quantity", e.target.value)}
+                                className={`h-9 text-center ${stockErrors[idx] ? "border-destructive focus-visible:ring-destructive" : ""}`}
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs text-muted-foreground">Precio unit. (CLP)</Label>
+                              <Input
+                                type="number"
+                                step="1"
+                                min="0"
+                                value={item.unit_price}
+                                onChange={(e) => updateItem(idx, "unit_price", e.target.value)}
+                                className="h-9 text-right"
+                              />
+                            </div>
+                            <div className="space-y-1 text-right">
+                              <span className="block text-xs text-muted-foreground">Subtotal</span>
+                              <div className="h-9 flex items-center justify-end text-sm font-semibold tabular-nums text-foreground">
+                                {formatCLP(item.quantity * item.unit_price)}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between px-0.5">
+                          {stockErrors[idx] ? (
+                            <p className="text-xs text-destructive flex items-center gap-1">
+                              <AlertCircle className="w-3.5 h-3.5" />
+                              {stockErrors[idx]}
+                            </p>
+                          ) : item.product_id ? (
+                            <p className="text-xs text-muted-foreground">
+                              Disponible: <span className={item.stock - item.quantity < 5 ? "text-amber-700 font-semibold" : "text-[#0B6E64] font-semibold"}>{item.stock - item.quantity}</span> unidades tras la venta
+                            </p>
+                          ) : (
+                            <p className="text-xs text-muted-foreground">Seleccione un producto para ver el stock</p>
+                          )}
+                        </div>
+
+                        {/* Selector de N° de Serie disponibles en bodega */}
+                        {(() => {
+                          const prod = products.find((p) => p.id === item.product_id);
+                          const availUnits = (prod?.product_units ?? []).filter(
+                            (u) => u.status === "IN_STOCK" && (u.serial_number || u.lot_number)
+                          );
+                          if (availUnits.length === 0) return null;
+                          return (
+                            <div className="border-t border-border/60 pt-2.5 space-y-1.5">
+                              <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                                <Hash className="h-3.5 w-3.5 text-[#0B6E64]" />
+                                Series / lotes disponibles (opcional — selecciona las unidades entregadas):
+                              </p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {availUnits.map((u) => {
+                                  const selected = item.unit_ids.includes(u.id);
+                                  return (
+                                    <button
+                                      key={u.id}
+                                      type="button"
+                                      onClick={() => toggleItemUnit(idx, u.id)}
+                                      className={`rounded-md border px-2.5 py-1 text-xs font-mono transition-colors ${
+                                        selected
+                                          ? "border-[#0B6E64] bg-[#0B6E64] text-white font-semibold"
+                                          : "border-border bg-white text-foreground hover:border-[#0B6E64]"
+                                      }`}
+                                    >
+                                      {u.serial_number ? `S/N: ${u.serial_number}` : `Lote: ${u.lot_number}`}
+                                      {u.expiration_date ? ` · Venc ${u.expiration_date}` : ""}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {items.length > 0 && (
+                <div className="p-4 rounded-xl bg-[#F2F9F8] border border-[#CBE5E1] space-y-1.5">
+                  <div className="flex justify-between text-sm text-muted-foreground">
+                    <span>Neto (sin IVA)</span>
+                    <span className="tabular-nums">{formatCLP(subtotal)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm text-muted-foreground">
+                    <span>IVA incluido (19%)</span>
+                    <span className="tabular-nums">{formatCLP(tax)}</span>
+                  </div>
+                  <div className="flex justify-between text-base font-bold pt-2 border-t border-[#CBE5E1] mt-2">
+                    <span>Total (IVA incluido)</span>
+                    <span className="text-[#0B6E64] tabular-nums">{formatCLP(total)}</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <Label>Notas</Label>
+                <Textarea
+                  name="notes"
+                  rows={2}
+                  value={clientForm.notes}
+                  onChange={(e) => setClientForm((f) => ({ ...f, notes: e.target.value }))}
+                  placeholder="Observaciones de la venta..."
+                  className="resize-none"
+                />
+              </div>
             </div>
 
-            <DialogFooter className="mt-6">
-              <Button type="button" variant="ghost" onClick={() => setShowModal(false)}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={saving || items.length === 0}>
-                {saving ? (
-                  <span className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin mr-2" />
+            <div className="px-6 py-4 border-t border-border bg-[#F6F8FA] shrink-0 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="text-sm text-muted-foreground">
+                {items.length > 0 ? (
+                  <span>
+                    Total a cobrar:{" "}
+                    <strong className="text-base text-[#0E1A22] tabular-nums">
+                      {formatCLP(total)}
+                    </strong>
+                  </span>
                 ) : (
-                  <Save className="w-4 h-4 mr-2" />
+                  <span>Agrega al menos un producto para confirmar</span>
                 )}
-                Confirmar Venta
-              </Button>
-            </DialogFooter>
+              </div>
+              <div className="flex items-center justify-end gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowModal(false)}
+                  className="h-10 px-5 text-sm font-medium"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={saving || items.length === 0}
+                  className="h-10 px-6 text-sm font-semibold bg-[#0B6E64] hover:bg-[#095A52] text-white gap-2"
+                >
+                  {saving ? (
+                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    <Save className="w-4 h-4" />
+                  )}
+                  Confirmar Venta
+                </Button>
+              </div>
+            </div>
           </form>
         </DialogContent>
       </Dialog>
